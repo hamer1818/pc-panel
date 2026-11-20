@@ -211,7 +211,9 @@ bilgisayardan erişilebilir; gönderici `host\.venv\Scripts\pc-panel-olay.exe`, 
 - `deploy\kur.ps1` (yönetici gerekmez): `uv sync`, `%APPDATA%\pc-panel\ayarlar.toml` (yoksa
   `deploy/ayarlar.ornek.windows.toml`'dan), Claude Code hook'ları, Görev Zamanlayıcı'da **"PC Panel"** görevi:
   oturum açılınca `host\.venv\Scripts\pythonw.exe -m pc_panel --gunluk %LOCALAPPDATA%\pc-panel\pc-panel.log`
-  (penceresiz, süre sınırı yok, çökerse 1 dk'da bir yeniden başlar). Görev eklenemezse Başlangıç klasörüne kısayol.
+  (penceresiz, süre sınırı yok). Tetikleyici dakikada bir yinelenir + `IgnoreNew`: süreç çökerse ≤1 dk içinde
+  yeniden başlar (görevin kendi "yeniden başlat" ayarı çalışırken çökmede işlemiyor). `--gunluk` ile
+  `faulthandler` açık: yerel çökmede Python yığını günlüğe yazılır. Görev eklenemezse Başlangıç klasörüne kısayol.
   `-PowerShell` ile uzun komut bildirimi profile eklenir. `kur.ps1 kaldir` hepsini geri alır (hook'lar hariç).
 - Günlük 2 MB'ı geçince `pc-panel.log.1` olarak saklanır. Elle çalıştırmak için önce görevi durdurun
   (`Stop-ScheduledTask "PC Panel"`): COM portu Windows'ta da tek programa açılır.

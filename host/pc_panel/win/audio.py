@@ -6,8 +6,6 @@ Her çağrıda varsayılan aygıt yeniden alınır: kulaklık takılınca / çı
 
 from __future__ import annotations
 
-from ctypes import POINTER, cast
-
 from comtypes import CLSCTX_ALL
 from pycaw.pycaw import AudioUtilities, IAudioEndpointVolume
 
@@ -21,8 +19,12 @@ def _endpoint(get_device):
         ev = getattr(dev, "EndpointVolume", None)  # pycaw ≥ 2024: AudioDevice sarmalayıcısı
         if ev is not None:
             return ev
-        iface = dev.Activate(IAudioEndpointVolume._iid_, CLSCTX_ALL, None)  # ham IMMDevice
-        return cast(iface, POINTER(IAudioEndpointVolume))
+        # Ham IMMDevice (GetMicrophone). ctypes.cast KULLANMA: aynı COM nesnesine ikinci bir Python işaretçisi
+        # üretir ama AddRef yapmaz; ikisi de silinirken Release iki kez çağrılır → serbest kalmış nesneye erişim
+        # ("COM method call without VTable", sonunda _ctypes.pyd içinde 0xC0000005 ile servis çöker).
+        # QueryInterface kendi referansını alır.
+        iface = dev.Activate(IAudioEndpointVolume._iid_, CLSCTX_ALL, None)
+        return iface.QueryInterface(IAudioEndpointVolume)
     except Exception:
         return None
 

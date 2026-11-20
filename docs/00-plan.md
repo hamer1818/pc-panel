@@ -233,6 +233,12 @@ Amaç: bilgisayar Windows 11 ile açıldığında da panel Linux'taki gibi çal�
       ```
       Bu: `%APPDATA%\pc-panel\ayarlar.toml` oluşturur, Claude Code hook'larını ekler (önce yedek alır), "PC Panel"
       görevini ekleyip başlatır. Günlük: `Get-Content "$env:LOCALAPPDATA\pc-panel\pc-panel.log" -Wait -Tail 20`
+- [ ] **[SEN]** Çökme düzeltmesinden sonra görevi güncelle (servis çökerse dakikada bir yeniden başlasın).
+      Proje klasöründe PowerShell'de:
+      ```powershell
+      powershell -ExecutionPolicy Bypass -File deploy\kur.ps1
+      ```
+      Kontrol: `(Get-ScheduledTask -TaskName 'PC Panel').Triggers.Repetition.Interval` → `PT1M`
 - [ ] **[SEN]** (İsteğe bağlı) CPU sıcaklığı için LibreHardwareMonitor:
       ```powershell
       winget install LibreHardwareMonitor.LibreHardwareMonitor

@@ -710,6 +710,9 @@ def setup_output(log_file: str | None, console: bool = False) -> None:
         os.makedirs(os.path.dirname(os.path.abspath(log_file)), exist_ok=True)
         f = open(log_file, "a", encoding="utf-8", buffering=1)  # satır tamponlu
         sys.stdout = sys.stderr = f
+        # Yerel çökmede (ör. ctypes/COM erişim ihlali) Python yığını günlüğe düşsün; yoksa tek iz Olay Görüntüleyicisi
+        import faulthandler
+        faulthandler.enable(file=f, all_threads=True)
         return
     for stream in (sys.stdout, sys.stderr):
         if stream is not None and hasattr(stream, "reconfigure"):

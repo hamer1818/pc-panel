@@ -62,6 +62,27 @@ En yeni kayıt en üstte.
 - Doğrulanmadı: kullanıcının gerçek kullanımında donmanın bir daha olmaması (zamanla görülecek). Kullanıcının kendi
   `~/.config/pc-panel/ayarlar.toml` dosyasına `[medya]` bölümü eklenmedi (varsayılan boş liste yeterli).
 
+## 2026-11-20 — Hata: Windows yeniden başlayınca kart siyah, dokunmaya tepkisiz
+- Kullanıcı: sabah Windows'u açtı, sonra yeniden başlattı; kart simsiyah ve dokunmaya tepki vermiyor.
+- Bulgular: "PC Panel" görevi `Ready`, servis süreci yok, `LastTaskResult` = 3221225477 (0xC0000005).
+  Olay Görüntüleyicisi: 10:44:31'de `pythonw.exe` çökmüş, hatalı modül `_ctypes.pyd` (erişim ihlali), açılıştan
+  12 sn sonra. Görev Zamanlayıcı yeniden başlatmadı (`RestartCount` yalnızca görev başlatılamazsa işler).
+  Kart yaptığını yapıyordu: 60 sn veri gelmeyince ekran kararıyor (servis "bye" demeden gitti).
+- Günlükte 09:04–10:43 arası çalışmada **1063** kez `ValueError: COM method call without VTable` (`__del__` →
+  `Release`) — yani servis baştan beri serbest kalmış COM nesnelerini bırakıyordu; çökme bunun şanssız bir kopyası.
+- Kök neden: `win/audio.py` mikrofon yolu (`GetMicrophone` ham IMMDevice döner) `ctypes.cast(iface, POINTER(...))`
+  kullanıyordu. `cast` aynı nesneye ikinci bir comtypes işaretçisi üretir ama AddRef yapmaz; ikisi de silinince
+  Release iki kez çağrılır. Ölçüldü: cast ile 2 Python sahibi / 1 COM referansı, QueryInterface ile 2 / 2.
+  Ses durumu saniyede bir okunduğu için her saniye bir çift-Release. (Yalıtılmış 3000'lik döngüde hata basmadı:
+  serbest kalan bellek başka iş parçacığınca yeniden kullanılmadıkça sessiz kalıyor.)
+- Düzeltme: `cast` → `iface.QueryInterface(IAudioEndpointVolume)`. Ek olarak: `--gunluk` ile `faulthandler`
+  açık (yerel çökmede Python yığını günlüğe düşer); `kur.ps1` oturum açma tetikleyicisi dakikada bir yineleniyor
+  (servis çökerse ≤1 dk içinde yeniden başlar, çalışıyorsa `IgnoreNew` atlar).
+- Deneme: görev düzeltilmiş kodla başlatıldı → kart "merhaba (0.11.0)", kapak + 4 ikon gitti, izlenen sürede
+  `without VTable` hatası 0 (eskiden ilk hata 3 sn içinde geliyordu).
+- **Sıradaki:** kullanıcı `deploy\kur.ps1`'i yeniden çalıştırsın (yinelenen tetikleyici için; plan Faz 8 [SEN]).
+  Linux etkilenmedi (değişiklik yalnızca `win/audio.py`, `kur.ps1`; `faulthandler` iki sistemde de zararsız).
+
 ## 2026-11-20 — Faz 8: Windows 11 desteği
 - Kullanıcı: bilgisayarda CachyOS ve Windows 11 ikisi de var; Windows'ta kartta hiçbir değer gelmiyor. İstek: proje
   iki sistemde de düzgün çalışsın. Bu oturum Windows'ta (depo: `C:\Users\Hamza\Desktop\projeler\pc-panel`).

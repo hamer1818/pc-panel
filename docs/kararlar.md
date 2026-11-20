@@ -68,6 +68,15 @@ Her karar: tarih · karar · düşünülen seçenekler · neden.
   (aşağıda "Windows'ta ikili bloklar yavaşlatılır"). 0.11.1'deki kart tarafı düzeltmesi iki işletim sisteminde de
   geçerli; Windows'taki yavaşlatma ek güvenlik payı olarak kaldı.
 
+## 2026-11-20 · Windows'ta servis çökerse Görev Zamanlayıcı yeniden başlatsın: yinelenen tetikleyici
+- Sorun: servis çalışırken çökünce (0xC0000005) görev "Hazır" kaldı; `RestartCount 999` yalnızca görev
+  başlatılamadığında devreye giriyor.
+- Seçenekler: sarmalayıcı betik (döngüde yeniden başlatır; ama ek süreç / pencere) · Python içinde gözetmen alt
+  süreç · oturum açma tetikleyicisini dakikada bir yinelemek + `MultipleInstances IgnoreNew`.
+- Neden tetikleyici: ek kod / süreç yok, Görev Zamanlayıcı'nın kendi özelliği; çalışan kopya varken yeni kopya
+  açılmaz (ayrıca seri port `exclusive` açılıyor). En kötü durumda 1 dk kesinti.
+- Ek: COM arayüzleri arasında geçişte `ctypes.cast` yasak, `QueryInterface` kullanılır (bkz. `win/audio.py`).
+
 ## 2026-11-20 · Faz 8: tek kod tabanı, iki işletim sistemi (Linux + Windows 11)
 - İstek: bilgisayarda CachyOS ve Windows 11 ikisi de var; Windows açılınca kartta hiçbir değer gelmiyordu
   (servis Windows'ta hiç başlayamıyordu: `dbus_fast`, `os.getuid`, Unix soketi, `add_signal_handler`, `wpctl`…).

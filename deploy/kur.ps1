@@ -109,6 +109,10 @@ New-Item -ItemType Directory -Force $LogDir | Out-Null
 $user = "$env:USERDOMAIN\$env:USERNAME"
 $action = New-ScheduledTaskAction -Execute $Pythonw -Argument "-m pc_panel --gunluk `"$Log`"" -WorkingDirectory $Host_
 $trigger = New-ScheduledTaskTrigger -AtLogOn -User $user
+# Görev Zamanlayıcı'nın "yeniden başlat" ayarı yalnızca görev BAŞLATILAMAZSA çalışır; süreç sonradan çökerse
+# (0xC0000005 vb.) görev öylece "Hazır" kalır. Bu yüzden tetikleyici dakikada bir yinelenir: servis çalışıyorsa
+# IgnoreNew yeni kopyayı atlar, çökmüşse en geç 1 dk içinde yeniden başlar.
+$trigger.Repetition = (New-ScheduledTaskTrigger -Once -At (Get-Date) -RepetitionInterval (New-TimeSpan -Minutes 1)).Repetition
 $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable `
     -ExecutionTimeLimit ([TimeSpan]::Zero) -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1) `
     -MultipleInstances IgnoreNew -Priority 5
