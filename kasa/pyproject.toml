@@ -1,0 +1,10 @@
+[project]
+name = "pc-panel-kasa"
+version = "0.1.0"
+description = "PC Panel: Waveshare ESP32-S3-Touch-LCD-4.3 için parametrik 3D baskı kasası (build123d)"
+requires-python = ">=3.12"
+license = "MIT"
+dependencies = ["build123d>=0.9"]
+
+[tool.uv]
+package = false

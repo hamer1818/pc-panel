@@ -1,0 +1,40 @@
+PC PANEL KASASI — BASKI NOTU
+(Waveshare ESP32-S3-Touch-LCD-4.3 ekran kartı için kasa + masa standı)
+
+DOSYALAR (hepsi mm, %100 ölçek — ölçekleme yapma)
+  1. deneme_cercevesi.stl   111,5 × 73,7 × 24,4 mm   İSTEĞE BAĞLI, önce bu (≈ 1 sa, ≈ 20 g)
+                            Gövdenin tabansız hali (yalnızca duvarlar + kancalar): kart sığıyor mu, kancalar
+                            tutuyor mu, USB fişleri giriyor mu diye denemek için. Yazıcı ayarlıysa atlanabilir.
+  2. govde.stl              111,5 × 73,7 × 24,4 mm   Asıl kasa (≈ 2–2,5 sa, ≈ 30 g)
+  3. stand.stl              51 × 57,1 × 95,5 mm      Masa standı (≈ 2–2,5 sa, ≈ 35–40 g)
+  (Süre ve gramaj standart hızda tahmin; yazıcıya göre değişir.)
+
+YÖNLENDİRME
+  - Dosyalar baskı yönünde hazır; slicer'da DÖNDÜRME.
+  - govde.stl: arka yüzü (vida delikli düz yüz) tablada, açık tarafı yukarı.
+  - stand.stl: yan yüzü tablada (yandan bakınca üçgen profil görünür), 95,5 mm yüksekliğinde dik durur.
+  - deneme_cercevesi.stl: düz halka, olduğu gibi.
+
+AYARLAR
+  - Malzeme: PLA olur; PETG daha iyi (kart vidasız, esnek dillerle tutuluyor; PETG daha esnek, kırılmaz).
+    Renk serbest.
+  - Katman: 0,2 mm
+  - Duvar (perimeter): 4
+  - Üst / alt katman: 5 / 4
+  - Doluluk: %20 (gyroid ya da grid)
+  - Destek (support): KAPALI — gerek yok. Duvar delikleri ve stand penceresi köprüyle basılır
+    (en uzun köprü standdaki pencerenin üstü, ≈ 28 mm).
+  - Brim: PLA'da gerekmez; stand dik durduğu için tablaya tutunmazsa 5 mm brim aç.
+  - Ölçü telafisi (XY compensation / hole compensation): KAPALI. Tasarımda kart için her yandan 0,3 mm boşluk var.
+
+DİKKAT
+  - Kasa VİDASIZ: üst ve alt duvarda ikişer esnek dil var (iki ince yarığın arasında kalan duvar parçası,
+    ucunda içe doğru küçük kanca). Bu diller iyi basılmalı: 4 duvar önemli, yarıklar (0,8 mm) kapanmamalı.
+    Slicer önizlemesinde yarıklar kapanmış (dolu) görünürse haber ver; tasarımda yarık genişletilir.
+  - Arka yüzde 4 vida deliği de var (Ø3,4 + havşa) ama vida şart değil.
+  - Sağ duvardaki iki dikdörtgen açıklık USB-C fişleri için, üst duvardaki iki küçük delik düğmeler için.
+  - Deneme çerçevesinde kart çok sıkı ya da çok bolsa haber ver: tasarımda boşluk değeri değiştirilip yeni dosya üretilir.
+
+MONTAJ (bende)
+  - Vida gerekmez: kart önden bastırılır, kancalar "klik" diye camın kenarına oturur.
+  - İsteğe bağlı: daha sağlam olsun dersem 4 × M3 × 12 vida; standın altına 4 küçük keçe / kauçuk ayak.

@@ -88,6 +88,7 @@ ve araç girdileri gönderilmez. Kullanım göstergesi konuşma kayıtlarından 
 - [docs/00-plan.md](docs/00-plan.md), [docs/gunluk.md](docs/gunluk.md) — geliştirme planı ve günlüğü
 
 ```
+kasa/       3D baskı kasa (gövde + 20° stand), build123d ile parametrik — STL'ler kasa/cikti/
 firmware/   ESP32-S3 yazılımı (PlatformIO, Arduino 3.1, LVGL 8.4, ESP32_Display_Panel)
 host/       bilgisayar servisi (Python, uv) — pc_panel/
 deploy/     systemd servisi, kurulum betiği, örnek ayarlar, fish eklentisi, Claude Code hook kurulumu
@@ -122,5 +123,8 @@ Task Scheduler task, no admin). Config: `%APPDATA%\pc-panel\ayarlar.toml`, log: 
 `deploy/kur.sh` (user-level systemd service, no sudo). Configuration lives in `~/.config/pc-panel/ayarlar.toml`
 (commented example in `deploy/ayarlar.ornek.toml`). Documentation and UI text are in Turkish; code identifiers are
 in English.
+
+**Case:** a parametric two-part 3D-printable enclosure (body + 20° desk stand, passive cooling) is in `kasa/`
+(build123d; ready STL files in `kasa/cikti/`).
 
 **License:** MIT, see `LICENSE`; third-party fonts and files: `THIRD_PARTY.md`.

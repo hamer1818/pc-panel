@@ -203,7 +203,10 @@ Kullanıcı "800 özellik değil, her gün kullanacağım şeyler" dedi; yalnız
 - [ ] Karttan çalar seçimi · ses çıkışı seçimi
 - [ ] Kartın kendi USB girişinden HID medya tuşları, mümkünse tek kablo
 - [ ] Wi‑Fi + WebSocket ile kablosuz çalışma + OTA güncelleme
-- [ ] **[SEN]** Stand / kasa (3D baskı ya da hazır stand)
+- [x] **[CLAUDE]** Kasa tasarımı (`kasa/`): gövde + 20° stand, build123d, Waveshare 3D modeliyle çakışma denetimi 0.
+- [ ] **[SEN]** `kasa/pc-panel-kasa-baski.zip`'i baskıyı yapacak arkadaşa gönder; önce `deneme_cercevesi.stl`.
+- [ ] **[SEN]** Kasayı bas (`kasa/cikti/govde.stl`, `stand.stl`), kartı kancalara bastırarak tak (vida isteğe bağlı); oturuyor mu, kancalar tutuyor mu, USB
+      fişleri ve düğme delikleri denk geliyor mu, ısınma var mı?
 
 ---
 
