@@ -2,6 +2,16 @@
 
 En yeni kayıt en üstte.
 
+## 2026-12-03 — Mikrofon kapatma bütün fiziksel mikrofonlara uygulanıyor
+- Sorun: kısayol yalnızca varsayılan kaynağı (çoğu zaman sanal, ör. Easy Effects Source) susturuyordu; USB kulaklık /
+  anakart mikrofonu açık kalıyor, onları doğrudan kullanan uygulamalar (Discord vb.) sesi almaya devam ediyordu.
+- `audio.py` (Linux): kapat/aç varsayılan kaynakla birlikte bütün `Audio/Source` düğümlerine (`pw-dump`, 10 sn
+  önbellek) uygulanıyor; "kapalı" ancak hepsi sessizse; karışık durumda önce hepsi susturuluyor.
+- Kod önceki bir oturumda yazılmış, commit edilmemişti; bu oturumda commit edildi. Servis 2026-12-03 09:59'dan beri
+  bu kodla çalışıyor; karttaki mikrofon kutusuyla ayrıca denenmedi.
+- Windows karşılığı (`win/audio.py`) yalnızca varsayılan kayıt cihazını susturuyor; aynı sorun orada da olabilir,
+  denetlenmedi.
+
 ## 2026-12-03 — Faz 9: Cihazlar sayfası (fare ve kulaklık pili), kart 0.12.0
 - `git pull`: depo zaten günceldi (yerelde başka bir oturumdan kalan commit edilmemiş değişiklikler var: `README.md`
   kasa satırları, `docs/00-plan.md` kasa adımları, `host/pc_panel/audio.py` mikrofon düzeltmesi, `kasa/`;
