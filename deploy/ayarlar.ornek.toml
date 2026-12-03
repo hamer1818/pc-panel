@@ -38,6 +38,15 @@ acik = true
 bildir_sure_sn = 20      # bundan kısa süren işler bitince bildirim gelmez
 kullanim = true          # her hesabın 5 saatlik penceredeki token kullanımı (yüzde: son 7 günün en yoğun penceresine göre)
 
+[pil]
+# Cihazlar sayfası: kablosuz fare / kulaklık pili. Cihazların pilini yememek için okumalar seyrek:
+# UPower (kulaklık, Bluetooth cihazları) 60 sn'de bir, yalnızca sürücünün zaten bildiği değer okunur;
+# Razer fareler (openrazer, `openrazer` grubu gerekir) 5 dk'da bir ve yalnızca ekran kilitli değilken.
+# UPower kulaklık bulamazsa `headsetcontrol` kuruluysa o kullanılır. Fare + kulaklık her zaman; oyun kolu, klavye gibi
+# başka pilli cihazlar bağlandıkça kartta kutu sayısı artar (en çok 6). Bulunanlar: uv run pc-panel --pil
+acik = true
+uyari = 20               # % — bunun altına inince bir kez bildirim + üst şeritte uyarı (0: kapalı)
+
 [git]
 # Push / commit edilmemiş iş (Geliştirici sayfası, GitHub kutusunun altı). Klasörlerin bir alt seviyesindeki depolar;
 # yalnızca son `gun` gün içinde dokunulanlar sayılır.

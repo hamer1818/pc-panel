@@ -34,7 +34,7 @@ constexpr int PAGE_H = 440;
 
 // ---- Nesneler ----
 lv_obj_t *lbl_clock, *lbl_date, *lbl_page, *link_dot, *link_lbl;
-constexpr int PAGES = 5;
+constexpr int PAGES = 6;
 lv_obj_t *tileview, *page_dots[PAGES];
 lv_obj_t *toast;
 lv_timer_t *toast_timer;
@@ -140,7 +140,8 @@ const char *glyph_by_name(const NamedGlyph *table, size_t n, const char *name, c
 }
 #define ICON(name) glyph_by_name(ICONS, sizeof(ICONS) / sizeof(ICONS[0]), (name), LV_SYMBOL_DUMMY "?")
 
-const char *const PAGE_NAMES[PAGES] = {"SİSTEM", "MEDYA", "UYGULAMALAR", "KISAYOLLAR", "GELİŞTİRİCİ"};
+const char *const PAGE_NAMES[PAGES] = {"SİSTEM", "MEDYA", "UYGULAMALAR", "KISAYOLLAR", "GELİŞTİRİCİ",
+                                      "CİHAZLAR"};
 
 // ---- Yardımcılar ----
 
@@ -376,7 +377,7 @@ Big make_big(lv_obj_t *page, int x, const char *title, const char *name, const c
     lv_obj_set_style_arc_rounded(b.arc, true, LV_PART_INDICATOR);
     lv_obj_set_style_pad_all(b.arc, 0, 0);
 
-    b.num = label(c, F30, C_TEXT, "-");
+    b.num = label(c, FNUM, C_TEXT, "-");
     lv_obj_align_to(b.num, b.arc, LV_ALIGN_CENTER, 0, -6);
     lv_obj_t *unit = label(c, F12, C_MUTED, "% yük");
     lv_obj_align_to(unit, b.arc, LV_ALIGN_CENTER, 0, 20);
@@ -1007,6 +1008,348 @@ void build_dev(lv_obj_t *page)
     lv_obj_set_pos(srv_empty, 14, 60);
 }
 
+// =====================================================================================
+// 6) Cihazlar: kablosuz cihazların pili (protokol v1.8, `bat` mesajı)
+// =====================================================================================
+// Kutu sayısı bağlı cihaza göre değişir (en az 2: fare, kulaklık; en çok 6):
+//   1–2 → 2 büyük kart · 3 → 3 uzun kart · 4 → 2×2 · 5–6 → üstte 3, altta 2–3 (son satır genişler)
+// Büyük kart: ortada halka (simge + yüzde), altında ad, durum, kalan süre şeridi.
+// Küçük kart (iki satırlı düzen): solda halka, sağda tür, ad, durum, kalan süre, son okuma.
+// Sayfa yalnızca kutu sayısı değişince yeniden kurulur; animasyon yok, mesaj gelince yazılar değişir.
+constexpr int BAT_MAX = 6;
+struct BatCard {
+    lv_obj_t *cap, *pill, *ring, *icon, *mouse, *mouse_body, *num, *name, *state, *left, *upd;
+    bool compact, show_glyph;
+    int glyph_dy, num_dy;
+};
+BatCard bats[BAT_MAX];
+int bat_count = 0;
+lv_obj_t *bat_page;
+
+lv_obj_t *box(lv_obj_t *parent, int x, int y, int w, int h, int radius, lv_color_t color)
+{
+    lv_obj_t *o = lv_obj_create(parent);
+    lv_obj_remove_style_all(o);
+    lv_obj_set_pos(o, x, y);
+    lv_obj_set_size(o, w, h);
+    lv_obj_set_style_radius(o, radius, 0);
+    lv_obj_set_style_bg_color(o, color, 0);
+    lv_obj_set_style_bg_opa(o, LV_OPA_COVER, 0);
+    lv_obj_clear_flag(o, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_clear_flag(o, LV_OBJ_FLAG_SCROLLABLE);
+    return o;
+}
+
+// Font Awesome 5 Free'de fare ikonu yok: dolu gövde + düğmeleri ayıran oyuk (kart renginde)
+lv_obj_t *mouse_glyph(lv_obj_t *parent, lv_obj_t **body)
+{
+    lv_obj_t *g = lv_obj_create(parent);
+    lv_obj_remove_style_all(g);
+    lv_obj_set_size(g, 30, 46);
+    lv_obj_clear_flag(g, LV_OBJ_FLAG_CLICKABLE);
+    *body = box(g, 0, 0, 30, 46, 15, C_TEXT);
+    box(g, 14, 0, 3, 17, 0, C_CARD);  // iki düğme arası
+    box(g, 0, 17, 30, 3, 0, C_CARD);  // düğmelerle gövde arası
+    return g;
+}
+
+lv_obj_t *text_line(lv_obj_t *parent, const lv_font_t *font, lv_color_t color, int x, int y, int w, bool center)
+{
+    lv_obj_t *l = label(parent, font, color, "");
+    lv_obj_set_pos(l, x, y);
+    lv_obj_set_width(l, w);
+    lv_label_set_long_mode(l, LV_LABEL_LONG_DOT);
+    if (center) {
+        lv_obj_set_style_text_align(l, LV_TEXT_ALIGN_CENTER, 0);
+    }
+    return l;
+}
+
+// Halka (tam tur, tepeden saat yönünde) + ortasında simge ve yüzde
+void make_ring(BatCard &b, lv_obj_t *c, int x, int y, int d, int width)
+{
+    b.ring = lv_arc_create(c);
+    lv_obj_set_size(b.ring, d, d);
+    lv_obj_set_pos(b.ring, x, y);
+    lv_arc_set_rotation(b.ring, 270);
+    lv_arc_set_bg_angles(b.ring, 0, 360);
+    lv_arc_set_range(b.ring, 0, 100);
+    lv_arc_set_value(b.ring, 0);
+    lv_obj_remove_style(b.ring, nullptr, LV_PART_KNOB);
+    lv_obj_clear_flag(b.ring, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_style_arc_width(b.ring, width, LV_PART_MAIN);
+    lv_obj_set_style_arc_width(b.ring, width, LV_PART_INDICATOR);
+    lv_obj_set_style_arc_color(b.ring, C_CARD2, LV_PART_MAIN);
+    lv_obj_set_style_arc_rounded(b.ring, true, LV_PART_INDICATOR);
+    lv_obj_set_style_pad_all(b.ring, 0, 0);
+    b.icon = label(c, FICON, C_TEXT, ICON("headphones"));
+    b.mouse = mouse_glyph(c, &b.mouse_body);
+    show(b.icon, false);
+    show(b.mouse, false);
+}
+
+void build_bat_tall(BatCard &b, lv_obj_t *c, int w)
+{
+    constexpr int RING = 196;
+    b.compact = false;
+    b.show_glyph = true;
+    b.glyph_dy = -32;
+    b.num_dy = 24;
+    b.cap = caption(c, 16, 14, "");
+    b.pill = label(c, F12, C_TEXT, "");
+    lv_obj_set_style_bg_opa(b.pill, LV_OPA_COVER, 0);
+    lv_obj_set_style_radius(b.pill, 10, 0);
+    lv_obj_set_style_pad_hor(b.pill, 10, 0);
+    lv_obj_set_style_pad_ver(b.pill, 3, 0);
+    lv_obj_add_flag(b.pill, LV_OBJ_FLAG_HIDDEN);
+    make_ring(b, c, (w - RING) / 2, 40, RING, 14);
+    b.num = label(c, FNUM, C_TEXT, "-");
+    b.name = text_line(c, w < 300 ? F16 : F18, C_TEXT, 16, 252, w - 32, true);
+    b.state = text_line(c, F14, C_MUTED, 16, 280, w - 32, true);
+    set_text(b.state, "bekleniyor…");
+
+    // Alt şerit: tahmini kullanım süresi · son okuma (dar kartta kısa başlıklar)
+    int sw = w - 32, half = sw / 2;
+    lv_obj_t *st = box(c, 16, 312, sw, 62, 10, C_CARD2);
+    lv_obj_t *k1 = label(st, F12, C_MUTED, "");
+    set_text(k1, w < 300 ? "KALAN" : "TAHMİNİ KULLANIM");
+    lv_obj_set_style_text_letter_space(k1, 1, 0);
+    lv_obj_set_pos(k1, 14, 10);
+    b.left = text_line(st, w < 300 ? F14 : F16, C_TEXT, 14, 32, half - 22, false);
+    box(st, half - 1, 12, 1, 38, 0, C_LINE);
+    lv_obj_t *k2 = label(st, F12, C_MUTED, "");
+    set_text(k2, "SON OKUMA");
+    lv_obj_set_style_text_letter_space(k2, 1, 0);
+    lv_obj_set_pos(k2, half + 14, 10);
+    b.upd = text_line(st, w < 300 ? F14 : F16, C_TEXT, half + 14, 32, sw - half - 22, false);
+}
+
+void build_bat_compact(BatCard &b, lv_obj_t *c, int w, int h)
+{
+    b.compact = true;
+    b.pill = nullptr;
+    b.glyph_dy = -22;
+    if (w >= 300) {  // 380×189: solda büyük halka (simge + yüzde), sağda yazılar
+        int d = h - 40;
+        b.show_glyph = true;
+        b.num_dy = 20;
+        make_ring(b, c, 16, (h - d) / 2, d, 12);
+        b.num = label(c, F30, C_TEXT, "-");
+        int cx = 16 + d + 18, cw = w - cx - 14;
+        b.cap = caption(c, cx, 18, "");
+        b.name = text_line(c, F16, C_TEXT, cx, 38, cw, false);
+        lv_obj_set_height(b.name, 2 * lv_font_get_line_height(F16));  // en çok iki satır, sığmazsa "…"
+        b.state = text_line(c, F14, C_MUTED, cx, 90, cw, false);
+        b.left = text_line(c, F14, C_TEXT, cx, h - 66, cw, false);
+        b.upd = text_line(c, F12, C_MUTED, cx, h - 40, cw, false);
+    } else {  // 249×189: sol üstte küçük halka (yalnızca yüzde), yanında tür + ad, altta tam genişlik satırlar
+        constexpr int D = 80;
+        b.show_glyph = false;
+        b.num_dy = 0;
+        make_ring(b, c, 16, 16, D, 9);
+        b.num = label(c, F22, C_TEXT, "-");
+        int cx = 16 + D + 14, cw = w - cx - 14;
+        b.cap = caption(c, cx, 18, "");
+        b.name = text_line(c, F14, C_TEXT, cx, 38, cw, false);
+        lv_obj_set_height(b.name, 2 * lv_font_get_line_height(F14));
+        b.state = text_line(c, F14, C_MUTED, 16, 110, w - 32, false);
+        b.left = text_line(c, F14, C_TEXT, 16, 134, w - 32, false);
+        b.upd = text_line(c, F12, C_MUTED, 16, 158, w - 32, false);
+    }
+    set_text(b.state, "bekleniyor…");
+}
+
+void layout_bats(int n)
+{
+    lv_obj_clean(bat_page);
+    bat_count = n;
+    int per_row[2] = {n <= 2 ? 2 : n == 3 ? 3 : n == 4 ? 2 : 3, n == 4 ? 2 : n > 4 ? n - 3 : 0};
+    int rows = per_row[1] ? 2 : 1;
+    int h = rows == 1 ? 390 : (390 - 12) / 2;
+    int i = 0;
+    for (int r = 0; r < rows; r++) {
+        int k = per_row[r];
+        int w = (772 - (k - 1) * 12) / k;
+        for (int j = 0; j < k && i < n; j++, i++) {
+            lv_obj_t *c = card(bat_page, 14 + j * (w + 12), 4 + r * (h + 12), w, h);
+            if (rows == 1) {
+                build_bat_tall(bats[i], c, w);
+            } else {
+                build_bat_compact(bats[i], c, w, h);
+            }
+        }
+    }
+}
+
+void build_bat(lv_obj_t *page)
+{
+    bat_page = page;
+    layout_bats(2);
+    // Bilgisayardan ilk mesaj gelene kadar: fare ve kulaklık kutuları, "bekleniyor…"
+    for (int i = 0; i < 2; i++) {
+        set_text(bats[i].cap, i == 0 ? "FARE" : "KULAKLIK");
+        show(i == 0 ? bats[i].mouse : bats[i].icon, true);
+        lv_obj_align_to(i == 0 ? bats[i].mouse : bats[i].icon, bats[i].ring, LV_ALIGN_CENTER, 0, bats[i].glyph_dy);
+        lv_obj_align_to(bats[i].num, bats[i].ring, LV_ALIGN_CENTER, 0, bats[i].num_dy);
+    }
+}
+
+void set_pill(BatCard &b, const char *text, lv_color_t bg, lv_color_t fg)
+{
+    if (!b.pill) {
+        return;  // küçük kartta yer yok: durum satırı ve halka rengi yeterli
+    }
+    if (!text) {
+        show(b.pill, false);
+        return;
+    }
+    set_text(b.pill, text);
+    lv_obj_set_style_bg_color(b.pill, bg, 0);
+    lv_obj_set_style_text_color(b.pill, fg, 0);
+    lv_obj_update_layout(b.pill);
+    lv_obj_set_pos(b.pill, lv_obj_get_width(lv_obj_get_parent(b.pill)) - 16 - lv_obj_get_width(b.pill), 10);
+    show(b.pill, true);
+}
+
+// Tahmini süre: "~3 gün", "~1 gün 4 sa", "~17 sa", "~5 sa 20 dk", "~40 dk" (≈ yazı tipinde yok)
+void fmt_left(char *out, size_t n, long sec)
+{
+    if (sec >= 2 * 86400) {
+        snprintf(out, n, "~%ld gün", (sec + 43200) / 86400);
+    } else if (sec >= 86400) {
+        snprintf(out, n, "~1 gün %ld sa", (sec - 86400) / 3600);
+    } else if (sec >= 10 * 3600 || (sec >= 3600 && sec / 60 % 60 == 0)) {
+        snprintf(out, n, "~%ld sa", (sec + 1800) / 3600);
+    } else if (sec >= 3600) {
+        snprintf(out, n, "~%ld sa %ld dk", sec / 3600, sec / 60 % 60);
+    } else {
+        snprintf(out, n, "~%ld dk", sec / 60 < 1 ? 1 : sec / 60);
+    }
+}
+
+void update_bat_card(BatCard &b, int slot, JsonObjectConst it, bool disabled)
+{
+    const char *k = it["k"] | (slot == 0 ? "mouse" : "headset");
+    const char *st = it["st"] | "none";
+    int p = it["p"] | -1;
+    bool nr = (it["nr"] | 0) != 0, low = (it["low"] | 0) != 0, approx = (it["ax"] | 0) != 0;
+    bool none = strcmp(st, "none") == 0, off = strcmp(st, "off") == 0, chg = strcmp(st, "chg") == 0,
+         full = strcmp(st, "full") == 0;
+
+    const char *cap = "CİHAZ", *icon = "bolt", *what = "Cihaz";
+    if (strcmp(k, "mouse") == 0) {
+        cap = "FARE", what = "Fare";
+    } else if (strcmp(k, "headset") == 0) {
+        cap = "KULAKLIK", icon = "headphones", what = "Kulaklık";
+    } else if (strcmp(k, "keyboard") == 0) {
+        cap = "KLAVYE", icon = "keyboard", what = "Klavye";
+    } else if (strcmp(k, "gamepad") == 0) {
+        cap = "OYUN KOLU", icon = "gamepad", what = "Oyun kolu";
+    }
+    set_text(b.cap, cap);
+    bool is_mouse = strcmp(k, "mouse") == 0;
+    show(b.mouse, b.show_glyph && is_mouse);
+    show(b.icon, b.show_glyph && !is_mouse);
+    lv_label_set_text(b.icon, ICON(icon));
+    lv_obj_align_to(b.icon, b.ring, LV_ALIGN_CENTER, 0, b.glyph_dy);
+    lv_obj_align_to(b.mouse, b.ring, LV_ALIGN_CENTER, 0, b.glyph_dy);
+
+    // Renk: şarjda mavi, kapalıysa soluk, değilse düzeye göre (yeşil / sarı / kırmızı)
+    lv_color_t col = none || off ? C_FAINT : chg ? C_ACCENT : low || p < 20 ? C_BAD : p < 50 ? C_WARN : C_OK;
+    lv_color_t glyph = none || off ? C_FAINT : C_TEXT;
+    lv_obj_set_style_arc_color(b.ring, col, LV_PART_INDICATOR);
+    lv_arc_set_value(b.ring, p < 0 ? 0 : p > 100 ? 100 : p);
+    lv_obj_set_style_text_color(b.icon, glyph, 0);
+    lv_obj_set_style_bg_color(b.mouse_body, glyph, 0);
+
+    char buf[64];
+    if (p >= 0) {
+        snprintf(buf, sizeof(buf), "%%%d", p);  // Türkçede yüzde işareti önde
+    } else {
+        snprintf(buf, sizeof(buf), "-");
+    }
+    lv_label_set_text(b.num, buf);
+    lv_obj_set_style_text_color(b.num, none || off ? C_FAINT : C_TEXT, 0);
+    lv_obj_align_to(b.num, b.ring, LV_ALIGN_CENTER, 0, b.num_dy);
+
+    if (none) {
+        snprintf(buf, sizeof(buf), "%s bulunamadı", what);
+        set_text(b.name, buf);
+        lv_obj_set_style_text_color(b.name, C_MUTED, 0);
+    } else {
+        set_text(b.name, it["n"] | what);
+        lv_obj_set_style_text_color(b.name, off ? C_MUTED : C_TEXT, 0);
+    }
+
+    const char *state = "Pilde";
+    lv_color_t state_col = C_MUTED;
+    if (disabled) {
+        state = "Pil izleme kapalı (ayar: [pil])";
+    } else if (none) {
+        state = "Pil bilgisi veren cihaz yok";
+    } else if (off) {
+        state = p >= 0 ? (b.compact ? "Kapalı · son değer" : "Kapalı ya da uykuda · son okunan")
+                       : "Kapalı ya da uykuda";
+        state_col = C_FAINT;
+    } else if (chg) {
+        state = LV_SYMBOL_CHARGE " Şarj oluyor";
+        state_col = C_ACCENT;
+    } else if (full) {
+        state = "Dolu";
+        state_col = C_OK;
+    } else if (low) {
+        state = nr ? "Pili değiştirme zamanı" : "Şarj etme zamanı";
+        state_col = C_BAD;
+    } else if (approx) {
+        state = "Yaklaşık düzey";
+    } else if (nr) {
+        state = b.compact ? "AA pil" : "Değiştirilebilir pil (AA)";
+    }
+    set_text(b.state, state);
+    lv_obj_set_style_text_color(b.state, state_col, 0);
+
+    if (low && !off) {
+        set_pill(b, "DÜŞÜK", C_BAD, C_TEXT);
+    } else if (chg) {
+        set_pill(b, "ŞARJDA", C_ACCENT, C_BG);
+    } else {
+        set_pill(b, nullptr, C_BG, C_TEXT);
+    }
+
+    // Kalan süre: büyük kartta şeritte ("~4 gün"), küçük kartta cümle ("~4 gün kalır")
+    long left = it["left"] | -1L;
+    const char *dash = b.compact ? "" : "-";
+    if (none || off || full || disabled) {
+        set_text(b.left, dash);
+    } else if (chg) {
+        set_text(b.left, b.compact ? "" : "şarj oluyor");
+    } else if (left < 0) {
+        set_text(b.left, approx ? dash : "ölçülüyor…");
+    } else {
+        fmt_left(buf, sizeof(buf), left);
+        if (b.compact) {
+            strncat(buf, " kalır", sizeof(buf) - strlen(buf) - 1);
+        }
+        set_text(b.left, buf);
+    }
+    lv_obj_set_style_text_color(b.left, left < 0 || off || none ? C_MUTED : C_TEXT, 0);
+
+    long age = it["age"] | -1L;
+    if (age < 0 || none) {
+        set_text(b.upd, dash);
+    } else if (age < 90) {
+        set_text(b.upd, b.compact ? "az önce okundu" : "az önce");
+    } else {
+        char ago[24];
+        fmt_ago(ago, sizeof(ago), age);
+        snprintf(buf, sizeof(buf), b.compact ? "%s önce okundu" : "%s önce", ago);
+        set_text(b.upd, buf);
+    }
+    if (!b.compact) {
+        lv_obj_set_style_text_color(b.upd, age >= 0 && age < 900 ? C_TEXT : C_MUTED, 0);
+    }
+}
+
 }  // namespace
 
 // =====================================================================================
@@ -1057,7 +1400,8 @@ void ui_create()
     lv_obj_t *t1 = lv_tileview_add_tile(tileview, 1, 0, LV_DIR_LEFT | LV_DIR_RIGHT);
     lv_obj_t *t2 = lv_tileview_add_tile(tileview, 2, 0, LV_DIR_LEFT | LV_DIR_RIGHT);
     lv_obj_t *t3 = lv_tileview_add_tile(tileview, 3, 0, LV_DIR_LEFT | LV_DIR_RIGHT);
-    lv_obj_t *t4 = lv_tileview_add_tile(tileview, 4, 0, LV_DIR_LEFT);
+    lv_obj_t *t4 = lv_tileview_add_tile(tileview, 4, 0, LV_DIR_LEFT | LV_DIR_RIGHT);
+    lv_obj_t *t5 = lv_tileview_add_tile(tileview, 5, 0, LV_DIR_LEFT);
     build_system(t0);
     build_media(t1);
     apps_page = t2;
@@ -1066,6 +1410,7 @@ void ui_create()
     load_default_tiles();
     build_shortcuts(t3);
     build_dev(t4);
+    build_bat(t5);
 
     // Sayfa noktaları
     for (int i = 0; i < PAGES; i++) {
@@ -1080,7 +1425,7 @@ void ui_create()
     // Etkin nokta genişleyince diğerleri kendiliğinden kaysın diye noktalar bir flex satırında
     lv_obj_t *row = lv_obj_create(scr);
     lv_obj_remove_style_all(row);
-    lv_obj_set_size(row, 80, 7);
+    lv_obj_set_size(row, 20 + (PAGES - 1) * 7 + (PAGES - 1) * 8 + 8, 7);  // etkin nokta 20, diğerleri 7, ara 8
     lv_obj_align(row, LV_ALIGN_BOTTOM_MID, 0, -10);
     lv_obj_set_flex_flow(row, LV_FLEX_FLOW_ROW);
     lv_obj_set_flex_align(row, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
@@ -1702,4 +2047,29 @@ bool ui_take_wake_request()
     }
     wake_requested = false;
     return true;
+}
+
+// ---- Faz 9: Cihazlar sayfası (pil) ----
+void ui_update_bat(JsonObjectConst o)
+{
+    JsonArrayConst items = o["items"].as<JsonArrayConst>();
+    bool disabled = (o["off"] | 0) != 0;
+    int n = static_cast<int>(items.size());
+    n = n < 2 ? 2 : n > BAT_MAX ? BAT_MAX : n;  // en az fare + kulaklık kutusu
+    if (n != bat_count) {
+        layout_bats(n);  // cihaz bağlandı / çıkarıldı: kutu sayısı değişti
+    }
+    for (int i = 0; i < bat_count; i++) {
+        update_bat_card(bats[i], i, i < static_cast<int>(items.size()) ? items[i].as<JsonObjectConst>()
+                                                                          : JsonObjectConst(), disabled);
+    }
+}
+
+// ---- Geliştirme: ekran görüntüsü (main.cpp "shot") ----
+void ui_show_page(int index)
+{
+    if (index >= 0 && index < PAGES) {
+        lv_obj_set_tile_id(tileview, index, 0, LV_ANIM_OFF);
+        lv_event_send(tileview, LV_EVENT_VALUE_CHANGED, nullptr);  // üst şeritteki sayfa adı / noktalar
+    }
 }

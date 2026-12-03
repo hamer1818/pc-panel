@@ -95,6 +95,8 @@ class Settings:
     claude_min_s: int = 20
     claude_usage: bool = True
     git_on: bool = True
+    bat_on: bool = True
+    bat_warn: float = 20
     git_roots: tuple[str, ...] = ("~",)
     git_days: int = 7
     cmd_on: bool = True
@@ -264,6 +266,10 @@ def parse(data: dict) -> tuple[Settings, list[str]]:
     s.claude_on = bool(c.get("acik", s.claude_on))
     s.claude_min_s = int(_num(c, "bildir_sure_sn", s.claude_min_s, warn, 0, 86400))
     s.claude_usage = bool(c.get("kullanim", s.claude_usage))
+
+    pl = data.get("pil", {})
+    s.bat_on = bool(pl.get("acik", s.bat_on))
+    s.bat_warn = _num(pl, "uyari", s.bat_warn, warn, 0, 100)
 
     gt = data.get("git", {})
     s.git_on = bool(gt.get("acik", s.git_on))

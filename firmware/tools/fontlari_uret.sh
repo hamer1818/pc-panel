@@ -63,4 +63,10 @@ echo "clock_font_120"
     --font "$TEXT" -r "0x20,0x2D,0x30-0x3A" \
     --format lvgl -o "$OUT/clock_font_120.c"
 
+# Cihazlar sayfasındaki pil yüzdesi (Faz 9): rakamlar, %, eksi, boşluk
+echo "num_font_48"
+"$CONV" --bpp 4 --size 48 --no-compress \
+    --font "$TEXT" -r "0x20,0x25,0x2D,0x30-0x39" \
+    --format lvgl -o "$OUT/num_font_48.c"
+
 echo "Tamam: $(ls "$OUT" | wc -l) dosya → $OUT"

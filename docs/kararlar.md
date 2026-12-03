@@ -2,6 +2,47 @@
 
 Her karar: tarih · karar · düşünülen seçenekler · neden.
 
+## 2026-12-03 · Pil okumaları: cihazın pilini yememek için pasif kaynak önce, cihaza soran kaynak seyrek
+- Kullanıcı: "şarjımızı yiyecek bir ekran olmasın". Kablosuz cihazlarda pahalı olan, alıcının fareye / kulaklığa
+  radyodan soru sorması; kartın kendisi USB'den beslendiği için onun tüketimi sorun değil.
+- Seçenekler: her şeyi headsetcontrol / HID ile sık sormak · UPower'ın zaten tuttuğu değeri okumak · openrazer D-Bus
+- Karar: UPower (sürücünün kendi yoklamasının sonucu, cihaza ek istek yok) 60 sn'de bir; openrazer `charge_level`
+  (her okuma fareye bir istek) 5 dk'da bir ve yalnızca ekran kilitli değilken (fare zaten kullanılıyorken);
+  headsetcontrol yalnızca UPower kulaklık bulamazsa, 5 dk'da bir. Kartta animasyon yok, yalnızca mesaj gelince
+  yazılar değişiyor.
+
+## 2026-12-03 · Kalan süre tahmini yalnızca cihazın okunabildiği süreye göre
+- Sorun: kulaklık kapalıyken / PC kapalıyken geçen süre düşüş hızını yanlış gösterir (ilk denemede 5 saatlik boşluk
+  sayılmayıp düşüşü sayılınca "52 dk kaldı" çıktı).
+- Karar: art arda iki okuma arası ≤ 2 × okuma aralığı + 30 sn ise hem süre hem düşüş eklenir; değilse ikisi de
+  atlanır. Şarj, "dolu" ya da 2 puandan fazla yükselme (pil değişimi) ölçümü sıfırlar. En az 30 dk ve 2 puan
+  düşüş olmadan tahmin gösterilmez ("ölçülüyor…"). Durum `~/.local/state/pc-panel/pil.json` dosyasında kalır.
+- Kartta "tahmini kullanım" yazıyor: AA pilli farede bu, PC açıkken geçen kullanım süresi demek.
+
+## 2026-12-03 · Cihazlar sayfası tasarımı: iki büyük kart, tam tur halka
+- Seçenekler: yatay pil şekli · Sistem sayfasındaki gibi 270° yay · tam tur halka
+- Karar: tam tur halka (tepeden saat yönünde) + ortasında cihaz simgesi ve 48 px yüzde; renk düzeye göre
+  (≥50 yeşil, 20–49 sarı, <20 ya da uyarı eşiği altı kırmızı), şarjda mavi, kapalıyken soluk ve son okunan değer.
+  Font Awesome 5 Free'de fare simgesi olmadığı için fare LVGL kutularıyla çiziliyor.
+- Yuvalar bilgisayarda seçilir: 1. fare, 2. kulaklık; o türde cihaz yoksa başka pilli cihaz (klavye, oyun kolu),
+  hiç yoksa "bulunamadı". Şu an görünmeyen cihaz 30 gün boyunca "kapalı" olarak son değeriyle kalır.
+
+## 2026-12-03 · Cihazlar sayfası dinamik: en az 2, en çok 6 kutu
+- Kullanıcı: "varsayılan olarak 2 adet gözüksün, diğer cihazlar bağlandıkça kutuların sayısı artsın."
+- Seçenekler: fare + kulaklık büyük kalıp altta küçük ek cihaz şeridi · bütün cihazlar eşit kutular, sayıya göre düzen
+- Karar: eşit kutular. 1–2 → 2 büyük kart, 3 → 3 uzun kart, 4 → 2×2, 5–6 → üstte 3 + altta 2/3 (son satır
+  genişler). İki satırlı düzende kart yatay (solda halka, sağda yazılar); 249 px'lik dar kartta halka küçük
+  (yalnızca yüzde), ad iki satıra kadar. İlk iki kutu her zaman fare ve kulaklık (yoksa "bulunamadı" ya da başka pilli
+  cihaz); ek cihazlar yalnızca kaynak şu an bildiriyorsa gösterilir, kapanınca / çıkarılınca kutusu kalkar.
+  Kart sayfayı yalnızca kutu sayısı değişince yeniden kurar.
+- Windows'ta Xbox kumandaları XInput ile (sürücünün tuttuğu kaba düzey: %5 / 25 / 60 / 100, `ax`:1 → kartta
+  "Yaklaşık düzey"); kumandaya istek gitmediği için her turda okunur.
+
+## 2026-12-03 · Karttan ekran görüntüsü (geliştirme aracı)
+- Neden: arayüzü gözle denetlemenin tek yolu kullanıcının bakmasıydı. LVGL `lv_snapshot` açıldı; `{"t":"shot"}`
+  gelince ekran 800×480 RGB565 olarak kapakla aynı biçimde (başlık + CRC + ham veri) geri gönderilir (≈ 9 sn).
+  Port tek programa açıldığı için servis durdurulup `host/tools/ekran_goruntusu.py` ile alınır.
+
 ## 2026-11-24 · Etkin çalar: bu bilgisayardaki çalar telefona (KDE Connect) göre öncelikli
 - Sorun: Spotify Connect aynı şarkıyı hem bilgisayardaki Spotify'da hem KDE Connect üzerinden telefondaki
   "Spotify - <telefon>"da "çalıyor" gösteriyor. "En son çalmaya başlayan" kuralı yüzünden telefon her yeniden

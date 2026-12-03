@@ -2,7 +2,7 @@
  * PC Panel — kart yazılımı
  *
  * Bilgisayardan seri port (CH343, 921600 baud) ile gelen JSON satırlarını okur, ekranda gösterir;
- * dokunmatik arayüzden bilgisayara komut gönderir. Protokol v1.7: ../docs/02-mimari.md
+ * dokunmatik arayüzden bilgisayara komut gönderir. Protokol v1.8: ../docs/02-mimari.md
  * Arayüz (Faz 4): ui.cpp — Sistem · Medya · Kısayollar.
  *
  * Kart başlatma kodu ESP32_Display_Panel v1.0.4 "lvgl_v8_port" örneğinden alınmıştır (CC0-1.0).
@@ -21,7 +21,7 @@
 using namespace esp_panel::drivers;
 using namespace esp_panel::board;
 
-#define FW_VERSION "0.11.1"
+#define FW_VERSION "0.12.0"
 #define PROTO_VERSION 1
 #define LINK_BAUD 921600
 #define LINK_TIMEOUT_MS 3000
@@ -68,6 +68,7 @@ static bool lock_clock_on = false;
 static uint32_t lock_clock_ms = 10 * 60000UL;  // 0: kilit saati hiç kararmasın
 static uint32_t notif_ms = 6000;
 static bool warn_wake = false;  // yeni bir uyarı başladı: ekranı uyandır
+static int shot_page = -2;      // geliştirme: ekran görüntüsü isteği (-2 yok, -1 o anki sayfa)
 
 // UI'dan (LVGL görevi) ve loop()'tan çağrılabilir; tek printf çağrısı = tek yazma, satırlar karışmaz.
 void link_send_cmd(const char *cmd, int value, bool has_value)
@@ -158,6 +159,10 @@ static void handle_line(char *line, size_t len)
         ui_update_cu(o);
     } else if (strcmp(t, "git") == 0) {
         ui_update_git(o);
+    } else if (strcmp(t, "bat") == 0) {
+        ui_update_bat(o);
+    } else if (strcmp(t, "shot") == 0) {
+        shot_page = doc["page"] | -1;  // loop() içinde, LVGL kilidi dışında gönderilir
     } else if (strcmp(t, "art") == 0) {
         size_t n = doc["n"] | 0;
         if (n == 0) {
@@ -317,9 +322,37 @@ void setup()
     Serial.printf("{\"t\":\"hello\",\"fw\":\"%s\",\"proto\":%d}\n", FW_VERSION, PROTO_VERSION);
 }
 
+// Geliştirme: ekranın görüntüsü. {"t":"shot","page":5} → sayfaya geç, çiz, başlık satırı + 800×480 RGB565
+// (küçük uçlu) ham veri; kapak resmiyle aynı biçim (bkz. docs/02-mimari.md). 750 KB ≈ 8,5 sn sürer, bu sırada
+// gelen satırlar 32 KB'lık alım tamponunda bekler. Araç: host/tools/ekran_goruntusu.py
+static void send_shot(int page)
+{
+    lvgl_port_lock(-1);
+    if (page >= 0) {
+        ui_show_page(page);
+    }
+    lv_img_dsc_t *img = lv_snapshot_take(lv_scr_act(), LV_IMG_CF_TRUE_COLOR);
+    lvgl_port_unlock();
+    if (!img) {
+        Serial.println("{\"t\":\"shot\",\"n\":0}");
+        return;
+    }
+    uint32_t crc = esp_rom_crc32_le(0, img->data, img->data_size);
+    Serial.printf("{\"t\":\"shot\",\"w\":%u,\"h\":%u,\"n\":%lu,\"crc\":%lu}\n", img->header.w,
+                  img->header.h, static_cast<unsigned long>(img->data_size), static_cast<unsigned long>(crc));
+    Serial.write(img->data, img->data_size);
+    Serial.flush();
+    lv_snapshot_free(img);
+}
+
 void loop()
 {
     poll_serial();
+    if (shot_page != -2) {
+        int page = shot_page;
+        shot_page = -2;
+        send_shot(page);
+    }
 
     static uint32_t last_hb = 0;
     static uint32_t last_ui = 0;

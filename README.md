@@ -16,6 +16,7 @@ sistemde de aynı kart, aynı kart yazılımıyla çalışır.
 | **Uygulamalar** | 15 uygulamaya kadar hızlı başlatma, gerçek uygulama ikonlarıyla (`.desktop` dosyalarından) |
 | **Kısayollar** | 12 kutuya kadar: uygulama, komut, adres, ekran kilidi, mikrofon / ses kapatma, ekran görüntüsü, makrolar |
 | **Geliştirici** | Claude Code oturumları (çalışıyor / izin bekliyor / bitti) ve hesap başına 5 saatlik kullanım, GitHub Actions + PR'lar, push edilmemiş işler, sunucu / site sağlığı |
+| **Cihazlar** | Kablosuz fare ve kulaklığın pili (halka + yüzde); oyun kolu, klavye gibi cihazlar bağlandıkça kutu sayısı artar (en çok 6). Şarj durumu, tahmini kullanım süresi, düşük pil uyarısı. Linux: UPower + openrazer (+ headsetcontrol); Windows: headsetcontrol + Razer HID + Xbox kumandaları (XInput). Cihazların pilini yememek için seyrek okunur |
 
 Ayrıca: masaüstü bildirimleri karta yansır; 30 sn'den uzun süren terminal komutu (fish) bitince ✓/✗ bildirimi;
 sıcaklık / RAM / disk uyarıları; PC kilitliyken büyük saat, süre dolunca ekran kararır. Bütün ayarlar tek bir

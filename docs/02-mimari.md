@@ -5,7 +5,8 @@
 │ host/ (Python, systemd kullanıcı servisi)                   │        │ firmware/ (LVGL)      │
 │  ├─ sistem: psutil, k10temp, NVML (RTX 5080)                │  USB   │  ├─ Sistem sayfası    │
 │  ├─ medya : MPRIS (D-Bus) — Spotify, tarayıcı, VLC...       │ ─────► │  ├─ Medya sayfası     │
-│  ├─ ses   : PipeWire (wpctl)                                │ ◄───── │  └─ Kısayollar        │
+│  ├─ ses   : PipeWire (wpctl)                                │ ◄───── │  ├─ Kısayollar        │
+│  ├─ pil   : UPower, openrazer (fare / kulaklık)             │        │  └─ Cihazlar (pil)    │
 │  └─ bağlantı: seri port, yeniden bağlanma                   │ seri   │  dokunma → komut      │
 └─────────────────────────────────────────────────────────────┘        └───────────────────────┘
 ```
@@ -22,6 +23,7 @@ protokol ortaktır. İşletim sistemine özgü kısımlar `pc_panel/backend.py`'
 | Kilit durumu, kilitle, ekran görüntüsü | KDE ScreenSaver, `loginctl`, `spectacle` | giriş masaüstü adı, `LockWorkStation`, Win+PrtScn (`win/session.py`) |
 | CPU adı / MHz / sıcaklık | `/proc/cpuinfo`, psutil, `k10temp` | kayıt defteri, PDH sayaçları, LibreHardwareMonitor WMI (`win/sensors.py`) |
 | Olay kanalı | `$XDG_RUNTIME_DIR/pc-panel.sock` | `127.0.0.1:47613` (TCP) |
+| Fare / kulaklık / oyun kolu pili | UPower (D-Bus; Bluetooth kumandalar dahil), openrazer sysfs, `headsetcontrol` | `headsetcontrol`, Razer HID özellik raporu (hidapi), Xbox kumandaları XInput (`win/battery.py`) |
 | Kapanışta "bye" | SIGTERM / SIGINT | WM_ENDSESSION (görünmez pencere), Ctrl+C / Ctrl+Break |
 | Kalıcı kurulum | systemd kullanıcı servisi (`kur.sh`) | Görev Zamanlayıcı, oturum açılınca `pythonw` (`kur.ps1`) |
 | Ayar dosyası | `~/.config/pc-panel/ayarlar.toml` | `%APPDATA%\pc-panel\ayarlar.toml` |
@@ -46,8 +48,10 @@ protokol ortaktır. İşletim sistemine özgü kısımlar `pc_panel/backend.py`'
 | `pc_panel/github.py` | **Faz 7B:** `gh api` ile Actions çalışmaları, PR ve bildirim sayıları, CI geçiş bildirimleri |
 | `pc_panel/servers.py` | **Faz 7B:** HTTP / TCP denetimi, SSL kalan gün, kapandı / düzeldi geçişleri |
 | `pc_panel/alerts.py` | **Faz 7:** sıcaklık / RAM uyarısı (eşik + 5 birim geri dönüş payı), disk doluluk bildirimi |
-| `pc_panel/backend.py` | **Faz 8:** işletim sistemine göre `media` / `audio` / `notify` / `apps` modüllerini seçer |
-| `pc_panel/win/` | **Faz 8:** Windows karşılıkları: `media.py`, `audio.py`, `notify.py`, `apps.py`, `session.py`, `sensors.py` (COM, MTA ile başlatılır; `win/__init__.py`) |
+| `pc_panel/backend.py` | **Faz 8:** işletim sistemine göre `media` / `audio` / `notify` / `apps` / `battery` modüllerini seçer |
+| `pc_panel/battery.py` | **Faz 9:** pil kaynakları (Linux: UPower, openrazer, headsetcontrol), `BatteryTracker` (yuvalar, tahmin, düşük pil) |
+| `pc_panel/win/` | **Faz 8:** Windows karşılıkları: `media.py`, `audio.py`, `notify.py`, `apps.py`, `session.py`, `sensors.py`, **Faz 9:** `battery.py` (headsetcontrol + Razer HID) (COM, MTA ile başlatılır; `win/__init__.py`) |
+| `tools/ekran_goruntusu.py` | **Faz 9:** geliştirme: kartın ekran görüntüsü (PNG), isteğe bağlı önce deneme mesajları gönderir |
 
 ## Kart yazılımı (`firmware/src/`)
 | Dosya | Görev |
@@ -169,6 +173,15 @@ kutunun kendi tamponuna kopyalanır. **İkonlar dur-bekle ile gider** (0.10.1): 
 `icon` yanıtını bekler (5 sn), ulaşmadıysa 2 kez daha dener; `apps` mesajından sonra 0,3 sn bekler. Kart aynı `apps`
 ya da `tiles` listesi gelirse sayfayı yeniden kurmaz (ikonlar yerinde kalır). Kartın seri alım tamponu 32 KB. 10 ikon ≈ 120 KB, ≈ 1,5 sn. Kaynak: `apps.py` (`.desktop` → `Icon=` →
 ikon teması + hicolor + pixmaps; SVG için `rsvg-convert`).
+
+**v1.8 (Faz 9) — Cihazlar sayfası:**
+| Tip | Yön | Alanlar |
+|-----|-----|---------|
+| `bat` | PC → kart, 60 sn'de bir + bağlantı / ayar değişince | `items` (2–6: önce fare ve kulaklık yuvası, sonra bağlı ek cihazlar; kart kutu sayısını buna göre kurar) `[{"k":"mouse","n":"Razer Viper V3 HyperSpeed","st":"dis","p":71,"nr":1,"left":-1,"age":40,"low":1?}]`; `k` `mouse`/`headset`/`keyboard`/`gamepad`/`other`; `st` `dis` pilde / `chg` şarjda / `full` dolu / `off` kapalı (`p` son okunan) / `none` cihaz yok; `nr` 1 şarj edilemez (AA); `left` tahmini kullanım sn (-1 bilinmiyor); `age` son okumadan bu yana sn; `low` eşik altında; `ax` 1 kaba düzey (Xbox kumandası). `"off":1` → `[pil] acik = false` |
+| `shot` | PC → kart (geliştirme) | `{"t":"shot","page":5}` (sayfa isteğe bağlı) → kart yanıtı: başlık `{"t":"shot","w":800,"h":480,"n":768000,"crc":…}` + `n` bayt RGB565 (küçük uçlu); bellek yetmezse `"n":0` |
+
+Pil okuma aralıkları ve tahmin kuralları: `kararlar.md` 2026-12-03. Düşük pil uyarısı `stat.warn`'a eklenir
+("Fare pili %12"), eşiğin altına ilk inişte bir `notif` gider (`lvl` `wait`, yarısının altındaysa `err`).
 
 Kaynaklar: `usage.py` (`~/.claude*/projects/**/*.jsonl`, yalnızca eklenen satırlar okunur, içerik okunmaz),
 `gitwatch.py` (`[git] klasorler` altındaki depolar, `git --no-optional-locks`).

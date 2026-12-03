@@ -1,6 +1,6 @@
 #pragma once
 /*
- * PC Panel arayüzü (Faz 4): Sistem · Medya · Kısayollar, kaydırmalı sayfalar.
+ * PC Panel arayüzü: Sistem · Medya · Uygulamalar · Kısayollar · Geliştirici · Cihazlar, kaydırmalı sayfalar.
  * Tasarım: docs/tasarim/taslak-v1.html (onaylandı 2026-11-17).
  * Bütün ui_* fonksiyonları LVGL kilidi (lvgl_port_lock) alınmışken çağrılmalı.
  */
@@ -33,6 +33,9 @@ void ui_set_hw(JsonObjectConst o);       // CPU / GPU adları
 void ui_set_apps(JsonArrayConst items);  // [{"id","ti"}], en çok 15; ikonlar sonra gelir
 void ui_set_app_icon(int index, const uint8_t *rgb565a8, int w, int h);  // veriyi kopyalar
 void ui_set_lock_clock(bool on);          // PC kilitliyken büyük saat ekranı
+// Faz 9 (protokol v1.8): Cihazlar sayfası — fare / kulaklık pili
+void ui_update_bat(JsonObjectConst o);
+void ui_show_page(int index);             // geliştirme: ekran görüntüsünden önce sayfaya geç
 
 // main.cpp'de tanımlı: karttan bilgisayara komut gönderir
 void link_send_cmd(const char *cmd, int value, bool has_value);

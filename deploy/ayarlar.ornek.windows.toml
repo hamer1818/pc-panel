@@ -37,6 +37,16 @@ acik = true
 bildir_sure_sn = 20      # bundan kısa süren işler bitince bildirim gelmez
 kullanim = true          # her hesabın 5 saatlik penceredeki token kullanımı (yüzde: son 7 günün en yoğun penceresine göre)
 
+[pil]
+# Cihazlar sayfası: kablosuz fare / kulaklık pili. Cihaza istek gönderen okumalar 5 dk'da bir ve yalnızca ekran
+# kilitli değilken yapılır (cihazların pilini yememek için).
+# Kulaklık: headsetcontrol (https://github.com/Sapd/HeadsetControl) PATH'te ya da
+#   %LOCALAPPDATA%\pc-panel\headsetcontrol.exe olarak. Razer fareler: Synapse gerekmez (HID ile).
+# Xbox kumandaları (XInput): kendiliğinden, kaba düzey. Bağlandıkça kartta kutu sayısı artar (en çok 6).
+# Bulunanlar: host\.venv\Scripts\pc-panel.exe --pil
+acik = true
+uyari = 20               # % — bunun altına inince bir kez bildirim + üst şeritte uyarı (0: kapalı)
+
 [git]
 # Push / commit edilmemiş iş (Geliştirici sayfası, GitHub kutusunun altı). Klasörlerin bir alt seviyesindeki depolar;
 # yalnızca son `gun` gün içinde dokunulanlar sayılır.

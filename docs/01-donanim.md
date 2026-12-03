@@ -91,3 +91,13 @@ Kurulum ve her açılışta başlatma: plandaki Faz 8 [SEN] adımı.
 - Üst kenarda yandan basılan iki düğme (BOOT / RESET olması muhtemel), x = 4,7 ve −6,5 mm.
 - En derin parça: sol kenardaki vidalı terminaller, PCB arka yüzünden 8,4 mm.
 - Ayrıntı ve kasa: `kasa/kasa.py`.
+
+## Bilgisayardaki kablosuz cihazlar (Cihazlar sayfası, 2026-12-03)
+- **Razer Viper V3 HyperSpeed** (`1532:00B8`, alıcı): **AA pil** ile çalışır, şarj durumu yok (openrazer
+  `charge_status` hep 0). Pil `/sys/bus/hid/drivers/razermouse/<…>.000A/charge_level` (0–255); dosya
+  `root:openrazer 0440`, kullanıcı `openrazer` grubunda. Her okuma alıcı üzerinden fareye istek gönderir (≈ 66 ms).
+  Fare uykudayken / kapalıyken 0 döner (servis bunu "kapalı" sayar).
+- **SteelSeries Arctis Nova 7 Gen 2** (`1038:227E`): çekirdek sürücüsü `hid-steelseries-arctis` pili
+  `power_supply/steelseries_headset_battery_…` olarak sunar; UPower'da `Type` 17 (headset). `headsetcontrol` 4.3 de
+  okuyabiliyor.
+- LVGL `lv_snapshot` ile 800×480 ekran görüntüsü (750 KB) PSRAM'e sığıyor; seri hattan ≈ 9 sn.

@@ -262,6 +262,41 @@ CachyOS açılışında `cd host && uv sync` ve kısa bir göz kontrolü.
 
 ---
 
+## Faz 9 — Cihazlar sayfası: fare ve kulaklık pili (kart 0.12.0, protokol v1.8)
+Kullanıcı (2026-12-03): "farem ve kulaklığımın şarjını gösterecek ekran; şarjımızı yiyecek bir ekran olmasın, güzel
+bir ekran olsun." Cihazlar: Razer Viper V3 HyperSpeed (AA pilli, openrazer), SteelSeries Arctis Nova 7 Gen 2
+(çekirdek sürücüsü → UPower).
+
+- [x] **[CLAUDE]** `host/pc_panel/battery.py`: UPower (D-Bus, pasif, 60 sn) + openrazer sysfs (5 dk, yalnızca ekran
+      kilitli değilken) + headsetcontrol yedeği; açık kalma süresine göre kalan süre tahmini (`~/.local/state/pc-panel/pil.json`),
+      düşük pil bildirimi + üst şerit uyarısı (`[pil] uyari = 20`), `pc-panel --pil` tanı komutu.
+- [x] **[CLAUDE]** Windows karşılığı `win/battery.py`: headsetcontrol + Razer HID özellik raporu (hidapi). Rapor
+      biçimi ve yanıt ayrıştırma sahte cihazla denendi; **gerçek Windows'ta denenmedi**.
+- [x] **[CLAUDE]** Kart: 6. sayfa "Cihazlar" — iki kart (fare, kulaklık; sonra dinamik, aşağıda), renkli halka (yeşil / sarı / kırmızı, şarjda
+      mavi, kapalıyken soluk), 48 px yüzde (`num_font_48`), durum satırı, tahmini kullanım + son okuma. Animasyon yok.
+- [x] **[CLAUDE]** Geliştirme aracı: karttan ekran görüntüsü (`{"t":"shot"}`, `host/tools/ekran_goruntusu.py`).
+      Gerçek veriyle ve 6 durumla (düşük, şarjda, kapalı, dolu, cihaz yok, oyun kolu) karttan görüntü alındı.
+- [x] **[CLAUDE]** Dinamik kutu sayısı (kullanıcı: "varsayılan 2, cihaz bağlandıkça kutular artsın"): fare + kulaklık
+      her zaman, ek cihazlar (oyun kolu, klavye, ikinci kulaklık…) bağlandıkça; 3 → 3 uzun kart, 4 → 2×2,
+      5–6 → 3 + 2/3 küçük kart. Düşük pil uyarısı bütün kutulara. Windows: Xbox kumandaları (XInput, kaba düzey).
+      2, 3, 4, 5, 6 cihazla karttan görüntü alındı.
+- [ ] **[SEN]** Bir oyun kolu bağla (Bluetooth): `cd host && uv run pc-panel --pil` listesinde görünüyor mu, kartta
+      kutusu 1 dk içinde ekleniyor mu, kapatınca kalkıyor mu?
+- [ ] **[SEN]** Kartta Cihazlar sayfasına (en sağ) bak: fare ve kulaklık doğru mu? Kulaklığı kapatınca 1 dk içinde
+      "Kapalı ya da uykuda" oluyor mu, şarja takınca "Şarj oluyor" (mavi) çıkıyor mu?
+- [ ] **[SEN]** Windows'a geçince bir kez:
+      ```powershell
+      cd host; uv sync; .venv\Scripts\pc-panel.exe --pil
+      ```
+      Fare (Razer) görünüyor mu? Kulaklık için headsetcontrol gerekir:
+      [HeadsetControl sürümleri](https://github.com/Sapd/HeadsetControl/releases) → `headsetcontrol.exe`'yi
+      `%LOCALAPPDATA%\pc-panel\` klasörüne koy, komutu yeniden çalıştır. Çıktıyı bana gönder.
+
+**Bitti ölçütü:** Linux'ta iki cihazın pili kartta doğru görünüyor, kapalı / şarj durumları doğru; Windows'ta `--pil`
+iki cihazı da buluyor.
+
+---
+
 ## İlerleme özeti
 | Faz | Durum |
 |-----|-------|
@@ -274,3 +309,4 @@ CachyOS açılışında `cd host && uv sync` ve kısa bir göz kontrolü.
 | 6 Kalıcı kurulum | ✅ bitti (2026-11-17) |
 | 7 Ekstralar | 7A + 7B + 7D + 7E kodlandı, kart 0.10.0 (2026-11-17) — bir haftalık kullanım; 7C sonra |
 | 8 Windows 11 | ✅ Windows'ta kuruldu ve kullanıcı onayladı (2026-11-20); sıradaki CachyOS açılışında `uv sync` + kısa kontrol |
+| 9 Cihazlar (pil) | Linux'ta kodlandı ve karttan görüntüyle denendi, kart 0.12.0 (2026-12-03); Windows denemesi ve göz kontrolü bekliyor |

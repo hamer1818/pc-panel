@@ -9,6 +9,7 @@ Kullanım (host/ klasöründe):
     uv run pc-panel --komut play_pause   # etkin çalara komut gönder (play_pause, next, prev, seek_rel:10 ...)
     uv run pc-panel --ayar-kontrol    # ayar dosyasını denetle ve özetle
     uv run pc-panel --uygulamalar     # Uygulamalar sayfasına yazılabilecek kimlikler (Windows: Başlat menüsü)
+    uv run pc-panel --pil             # pil bilgisi veren cihazlar (fare, kulaklık) ve Cihazlar sayfasına gidecek mesaj
     pythonw -m pc_panel --gunluk DOSYA   # Windows'ta penceresiz çalışma (deploy/kur.ps1 böyle kurar)
 
 Linux (KDE Plasma) ve Windows 10/11'de çalışır; işletim sistemine özgü kısımlar backend.py'de seçilir.
@@ -28,7 +29,8 @@ import time
 
 from . import art, shortcuts  # noqa: F401
 from .alerts import AlertTracker
-from .backend import WINDOWS, apps as appmod, audio, media as mediamod, notify as notifymod
+from .backend import WINDOWS, apps as appmod, audio, battery as batmod, media as mediamod, notify as notifymod
+from .battery import FAST_S as BAT_FAST_S, SLOW_S as BAT_SLOW_S, BatteryTracker
 from .config import CONFIG_PATH, ConfigWatcher
 from .console import render
 from .gpu import GpuCollector
@@ -84,7 +86,9 @@ async def serve(args: argparse.Namespace, media: MediaWatcher) -> int:
 
     # --- Ayarlardan ve geliştirici kaynaklarından gelenler: bağlantı ya da ayar değişince yeniden gönder ---
     ui_state = {"sent": None, "locked": False}
-    dev = {"gh": gh_message(None, "yükleniyor"), "srv": None, "cu": None, "git": None, "wake": asyncio.Event()}
+    dev = {"gh": gh_message(None, "yükleniyor"), "srv": None, "cu": None, "git": None, "bat": None,
+           "wake": asyncio.Event()}
+    battery = BatteryTracker()
     claude = ClaudeTracker()
     # Uygulamalar: ayar değişince arka planda çözülür (ad + ikon); hazır olunca karta gönderilir
     apps_state = {"version": -1, "apps": [], "icons": [], "sent": None, "task": None, "icon_task": None}
@@ -176,7 +180,7 @@ async def serve(args: argparse.Namespace, media: MediaWatcher) -> int:
         system.mounts = s.disks
         send(cc_message(claude.items()))
         send(dev["gh"])
-        for k in ("srv", "cu", "git"):
+        for k in ("srv", "cu", "git", "bat"):
             if dev[k]:
                 send(dev[k])
         ui_state["sent"] = key
@@ -328,6 +332,31 @@ async def serve(args: argparse.Namespace, media: MediaWatcher) -> int:
                 send(dev["git"])
             await asyncio.sleep(GIT_EVERY_S)
 
+    async def battery_loop() -> None:
+        """Fare / kulaklık pili (Cihazlar sayfası). Cihaza istek gönderen kaynaklar (openrazer, headsetcontrol,
+        Windows HID) 5 dk'da bir ve yalnızca ekran kilitli değilken okunur: cihazların pilini yememek için."""
+        last_slow = None
+        while True:
+            s = config.settings
+            if s.bat_on:
+                now = time.monotonic()
+                slow = last_slow is None or (now - last_slow >= BAT_SLOW_S and not ui_state["locked"])
+                if slow:
+                    last_slow = now
+                try:
+                    readings = await batmod.read(slow)
+                    dev["bat"], notes = battery.update(readings, s.bat_warn)
+                    for title, body, lvl in notes:
+                        push_notif(title, body, "Pil", lvl)
+                        log(f"pil: {title} ({body})")
+                except Exception as e:  # bir kaynak bozulsa bile servis düşmesin
+                    log(f"pil okunamadı: {e}")
+            else:
+                dev["bat"], battery.warn = {"t": "bat", "items": [], "off": 1}, ""
+            if link.connected and dev["bat"]:
+                send(dev["bat"])
+            await asyncio.sleep(BAT_FAST_S)
+
     async def servers_loop() -> None:
         while True:
             s = config.settings
@@ -410,7 +439,7 @@ async def serve(args: argparse.Namespace, media: MediaWatcher) -> int:
                 ui_state["locked"] = locked
                 msg["locked"] = int(locked)  # kart ekranı karartsın / kilit saatini göstersin
                 warn, disk_events = alerts.update(sysd, gpud, config.settings)
-                msg["warn"] = " · ".join(x for x in (warn, servers.warn) if x)
+                msg["warn"] = " · ".join(x for x in (warn, servers.warn, battery.warn) if x)
                 send(msg)
                 for ev in disk_events:
                     send(notif_message("PC Panel", "Disk dolmak üzere", ev, "wait"))
@@ -529,7 +558,7 @@ async def serve(args: argparse.Namespace, media: MediaWatcher) -> int:
 
     tasks = [asyncio.create_task(c) for c in (link.maintain(), producer(), consumer(), watchdog(),
                                               notifier.run(), event_server(), github_loop(), servers_loop(),
-                                              usage_loop(), git_loop())]
+                                              usage_loop(), git_loop(), battery_loop())]
     if WINDOWS:  # Windows'ta sinyal işleyicisi ancak olay döngüsü uyanınca çalışır; döngü en geç 0,5 sn'de uyansın
         async def wake() -> None:
             while True:
@@ -546,6 +575,7 @@ async def serve(args: argparse.Namespace, media: MediaWatcher) -> int:
         for t in tasks:
             t.cancel()
         gpu.close()
+        battery.close()
         if not WINDOWS:
             try:
                 os.unlink(SOCK_PATH)
@@ -592,6 +622,7 @@ def check_config() -> int:
     print(f"Sunucular ({len(s.servers)}, {s.srv_every_s} sn): "
           + (", ".join(f"{x.name}={x.url or ':'.join(map(str, x.tcp))}" for x in s.servers) or "-"))
     print(f"Bildirimler: {'açık' if s.notif_on else 'kapalı'}, hariç: {', '.join(sorted(s.notif_exclude)) or '-'}")
+    print(f"Pil: {'açık, uyarı %' + f'{s.bat_warn:.0f}' if s.bat_on else 'kapalı'}")
     print(f"Uyarı eşikleri: CPU {s.warn_cpu}°C, GPU {s.warn_gpu}°C, RAM %{s.warn_ram}, disk %{s.warn_disk}")
     print(f"Uygulamalar ({len(s.apps)}):")
     for app_id, title in s.apps:
@@ -604,6 +635,22 @@ def check_config() -> int:
     for sc in s.shortcuts:
         steps = " → ".join(f"{st.kind}={st.value}" for st in sc.steps)
         print(f"  [{sc.id}] {sc.title} ({sc.icon}): {steps}")
+    return 0
+
+
+async def show_batteries() -> int:
+    """Bulunan pilli cihazlar ve kartın Cihazlar sayfasına gidecek mesaj (tanı için)."""
+    readings = await batmod.read(True)
+    if not readings:
+        print("Pil bilgisi veren cihaz bulunamadı.")
+        print("  Linux: UPower (upower -d), Razer için openrazer, kulaklık için headsetcontrol.")
+        print("  Windows: headsetcontrol (PATH'te), Razer fareler için hidapi.")
+    for r in readings:
+        pct = "kapalı" if r.pct is None else f"%{r.pct:.0f}"
+        print(f"  {r.kind:<9} {r.name:<32} {pct:<7} {r.state:<4} {'' if r.rechargeable else '(pilli, şarj edilemez)'}"
+              f"  [{r.key}]")
+    msg, _ = BatteryTracker(None).update(readings, 0)
+    print("\nKarta giden:", json.dumps(msg, ensure_ascii=False))
     return 0
 
 
@@ -636,6 +683,8 @@ async def run(args: argparse.Namespace) -> int:
         return check_config()
     if args.uygulamalar:
         return list_apps()
+    if args.pil:
+        return await show_batteries()
     media = MediaWatcher()
     await media.connect()
     if args.komut:
@@ -686,6 +735,7 @@ def main() -> None:
     mode.add_argument("--komut", metavar="KOMUT[:DEĞER]", help="etkin çalara medya komutu gönder")
     mode.add_argument("--ayar-kontrol", action="store_true", help="ayar dosyasını denetle ve özetle")
     mode.add_argument("--uygulamalar", action="store_true", help="Uygulamalar sayfasına yazılabilecek kimlikler")
+    mode.add_argument("--pil", action="store_true", help="pil bilgisi veren cihazları (fare, kulaklık…) listele")
     p.add_argument("--port", help="seri port, ör. /dev/ttyACM0 ya da COM4 (varsayılan: kart USB kimliğiyle bulunur)")
     p.add_argument("--baud", type=int, default=DEFAULT_BAUD, help=f"baud hızı (varsayılan {DEFAULT_BAUD})")
     p.add_argument("--debug", action="store_true", help="gönderilen mesajları ve kart günlüğünü yazdır")

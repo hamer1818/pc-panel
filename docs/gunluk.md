@@ -2,6 +2,33 @@
 
 En yeni kayıt en üstte.
 
+## 2026-12-03 — Faz 9: Cihazlar sayfası (fare ve kulaklık pili), kart 0.12.0
+- `git pull`: depo zaten günceldi (yerelde başka bir oturumdan kalan commit edilmemiş değişiklikler var: `README.md`
+  kasa satırları, `docs/00-plan.md` kasa adımları, `host/pc_panel/audio.py` mikrofon düzeltmesi, `kasa/`;
+  bunlara dokunulmadı).
+- Kullanıcı: fare ve kulaklık şarjını gösteren güzel bir ekran; cihazların şarjını yemesin.
+- Bulunanlar: Arctis Nova 7 Gen 2 UPower'da (%44), Razer Viper V3 HyperSpeed openrazer ile (%70). Fare AA pilli:
+  ekranda "şarj et" yerine "pili değiştir" deniyor (bkz. `01-donanim.md`).
+- Yapılanlar: `battery.py` (UPower 60 sn, openrazer 5 dk ve yalnızca kilitli değilken, headsetcontrol yedeği,
+  tahmin + durum dosyası, düşük pil uyarısı), `win/battery.py` (headsetcontrol + Razer HID, hidapi), `[pil]` ayarı,
+  `pc-panel --pil`; kartta 6. sayfa "Cihazlar", `num_font_48`, sayfa noktaları satırı 6 sayfaya göre genişletildi;
+  karttan ekran görüntüsü (`shot`, `tools/ekran_goruntusu.py`).
+- Denenenler: tahmin birim denemesi (3 sa'te %9 düşüş → 23,7 sa; kapalıyken geçen süre sayılmıyor; şarjda sıfırlanıyor;
+  düşük pil bildirimi bir kez), Windows HID raporu sahte cihazla (CRC, yanıt ayrıştırma). Kart 0.12.0 yüklendi;
+  gerçek veriyle ve 6 durumla ekran görüntüsü alındı. Servis yeniden başlatıldı, `pil.json` yazıldı, hata yok.
+- Çalışmayan / düzeltilen: "≈" işareti yazı tiplerinde yok (kutucuk çıkıyordu) → "~"; 6. sayfa noktası 80 px'lik
+  satıra sığmıyordu → satır genişliği sayfa sayısından hesaplanıyor. İlk tahmin kodunda kapalı geçen süre
+  sayılmayıp düşüşü sayılıyordu ("52 dk kaldı") → düşüş de yalnızca sayılan aralıklarda birikiyor.
+- Doğrulanmadı: Windows'ta Razer HID ve headsetcontrol; kulaklık kapatılınca UPower'ın ne yaptığı (cihazı siliyor mu,
+  `IsPresent` mi düşüyor; iki durum da "kapalı" olarak ele alınıyor).
+- **Ek (aynı gün):** kullanıcı "2 oyun kumandası bağlasak görünür mü?" diye sordu → görünmüyordu (yalnızca 2 yuva,
+  düşük pil uyarısı da yalnızca o ikisi için). Sayfa dinamik yapıldı: 2–6 kutu (3 uzun, 2×2, 3+2/3), ek cihazlar
+  bağlandıkça; uyarı bütün kutulara; Windows'a Xbox kumandası (XInput). 2–6 cihazlık denemelik mesajlarla karttan
+  görüntü alındı; dar kutularda adlar tek satırda kesiliyordu → iki satır (yükseklik yazı tipinin satır
+  yüksekliğinden; 38 px F16'ya yetmiyordu), "~17 sa 0 dk" → "~17 sa". Kart 0.12.0 son hâliyle yüklendi.
+- Doğrulanmadı: gerçek bir oyun kolunun UPower'da görünmesi (bu bilgisayarda bağlı kumanda yok), XInput (Windows).
+- **Sıradaki:** kullanıcının kartta göz kontrolü, bir kumandayla deneme, Windows'ta `pc-panel --pil` (plan Faz 9 [SEN]).
+
 ## 2026-11-24 — Hata: panel "donuyor", Spotify güncellenmiyor, durdur çalışmıyor
 - Kullanıcı: bazen ekran donuyor, eski şarkı kalıyor, durdur düğmesi çalışmıyor.
 - İnceleme: servis 7 günde hiç "kart sessiz" uyarısı vermemiş → kartın ana döngüsü takılmıyor. 9 "bağlantı koptu"

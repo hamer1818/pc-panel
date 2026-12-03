@@ -22,6 +22,8 @@ dependencies = [
     "winrt-Windows.ApplicationModel>=3.0; sys_platform == 'win32'",
     "pycaw>=20240210; sys_platform == 'win32'",
     "comtypes>=1.4; sys_platform == 'win32'",
+    # Windows: Razer farelerin pili (özellik raporu, Synapse gerekmez)
+    "hidapi>=0.14; sys_platform == 'win32'",
 ]
 
 [project.scripts]
