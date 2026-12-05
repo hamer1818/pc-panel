@@ -2,6 +2,18 @@
 
 Her karar: tarih · karar · düşünülen seçenekler · neden.
 
+## 2026-12-05 · GPU sürücüsü değişince servis kendini yeniden başlatır (çıkış 75); ölçüm döngüsü korumalı
+- Sorun: NVIDIA App sürücüyü çalışırken güncelledi; eski NVML tutamacı erişim ihlali verdi, ctypes bunu `OSError`
+  yaptı, yakalanmadı ve `producer` görevi sessizce öldü (stat / medya / ses durdu, servis süreci yaşıyordu).
+- Seçenekler: yalnızca hatayı yutmak (GPU "-" kalır, yeniden açılışa kadar) · NVML'i yeniden başlatmak · nvml.dll'i
+  süreçten atıp yeniden yüklemek (FreeLibrary; pynvml iç durumunu kurcalamak, kırılgan) · servisi yeniden başlatmak.
+- Karar: önce NVML'i yeniden başlatmayı dene (TDR / sıfırlamada yeter); Windows'ta ~1 dk olmazsa servis 75 ile çıkar,
+  yinelenen tetikleyici ≤1 dk'da yeni süreçle (yeni nvml.dll) açar. "bye" gönderilmez, kart kararmaz.
+  Linux'ta yeniden başlatma istenmez (çekirdek modülü yeniden açılışa kadar değişmez → döngü olurdu). Açılışta GPU
+  yoksa "kayıp" sayılmaz, yani yeniden başlatma döngüsü oluşmaz.
+- Genel: `producer` gövdesi try/except içinde (aynı hata bir kez günlüğe), bütün görevlere "beklenmedik şekilde
+  durdu" günlük geri çağrısı. Kart yazılımı değişmedi: GPU alanı gelmezse kart son değeri tutar (≤2 dk).
+
 ## 2026-12-03 · Pil okumaları: cihazın pilini yememek için pasif kaynak önce, cihaza soran kaynak seyrek
 - Kullanıcı: "şarjımızı yiyecek bir ekran olmasın". Kablosuz cihazlarda pahalı olan, alıcının fareye / kulaklığa
   radyodan soru sorması; kartın kendisi USB'den beslendiği için onun tüketimi sorun değil.

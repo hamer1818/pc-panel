@@ -33,7 +33,7 @@ protokol ortaktır. İşletim sistemine özgü kısımlar `pc_panel/backend.py`'
 | Dosya | Görev |
 |-------|-------|
 | `pc_panel/system.py` | `SystemCollector.sample()` — psutil ile CPU, sıcaklık, RAM, disk, ağ, çalışma süresi |
-| `pc_panel/gpu.py` | `GpuCollector.sample()` — NVML; GPU yoksa `None` döner |
+| `pc_panel/gpu.py` | `GpuCollector.sample()` — NVML; GPU yoksa `None` döner. Sürücü çalışırken değişirse (NVML "GPU kayboldu" hataları ya da Windows'ta nvml.dll içinde erişim ihlali → ctypes `OSError`) değerler `None` olur, 10 sn'de bir yeniden bağlanır; Windows'ta ~1 dk olmazsa `need_restart` → servis 75 ile çıkar ("bye" göndermez), Görev Zamanlayıcı yeniden açar |
 | `pc_panel/media.py` | `MediaWatcher.poll()` / `.command()` — MPRIS, etkin çalar seçimi ve kontrol |
 | `pc_panel/console.py` | Konsol modu görünümü |
 | `pc_panel/protocol.py` | Toplanan verileri protokol v1 mesajlarına (`stat`, `media`) çevirir |

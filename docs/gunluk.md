@@ -2,6 +2,26 @@
 
 En yeni kayıt en üstte.
 
+## 2026-12-05 — Hata: Windows'ta GPU kullanımı gelmiyor (sürücü güncellemesi ölçüm döngüsünü öldürdü)
+- Kullanıcı: Windows'ta GPU kullanımı çalışmıyor.
+- NVML bu süreçte doğru: %50 kullanım, nvidia-smi ile aynı (sürücü 621.47). Servis süreci yaşıyordu ama günlükte
+  faulthandler (önceki düzeltmede eklenmişti) bir "Windows fatal exception: access violation" yığını bırakmıştı:
+  `nvmlDeviceGetUtilizationRates` ← `gpu.py` ← `producer`. Sistem günlüğü: 18:44:26'da nvlddmkm yeniden kuruldu
+  (NVIDIA App sürücüyü güncelledi; servis 18:39'da eski sürücüyle açılmıştı).
+- Zincir: geçersiz NVML tutamacı → nvml.dll içinde erişim ihlali → ctypes `OSError` → `gpu.py` yalnızca `NVMLError`
+  yakalıyordu → `producer` görevi öldü (görevler denetlenmiyordu, iz yoktu) → karta stat / medya / ses gitmedi.
+- Düzeltme: `gpu.py` kayıp hataları (OSError, GPU_IS_LOST, UNINITIALIZED, DRIVER_NOT_LOADED, RM_VERSION_MISMATCH,
+  RESET_REQUIRED) yakalıyor, 10 sn'de bir NVML'i yeniden başlatıyor; Windows'ta 6 denemede olmazsa servis 75 ile
+  çıkıyor. `producer` korumalı, görev ölümleri günlüğe yazılıyor. Ayrıntı: `kararlar.md` 2026-12-05.
+- Denendi: sahte hatalarla birim denemesi (NOT_SUPPORTED yalnız o alanı None yapar; OSError → kayıp → yeniden bağlanma;
+  Windows'ta 6. denemede yeniden başlatma isteği; Linux benzetiminde istek yok; açılışta GPU yoksa döngü yok).
+  Gerçek kartla yamalı servis: GPU kaybolunca stat akışı sürdü (16 stat GPU'suz), 15 sn sonra çıkış 75, "bye" yok.
+  Görev yeni kodla başlatıldı, süreç öldürüldü → Görev Zamanlayıcı 47 sn'de yeniden açtı, kart "merhaba".
+  Gerçek bir sürücü güncellemesiyle denenmedi (bir sonraki güncellemede günlükte "GPU okunamıyor" satırına bakılacak).
+- Fark edilen, bu işle ilgisiz: "Visual Studio Code" Başlat menüsünde bulunamıyor (Uygulamalar sayfasında 3 ikon).
+- Push öncesi origin/main'deki 4 commit'in (0.11.1, Faz 9 / kart 0.12.0, kasa, mikrofon) üstüne yeniden
+  dizildi; `__main__.py`'de `battery_loop` / `battery.warn` korumalı ölçüm döngüsüne taşındı.
+
 ## 2026-12-03 — Mikrofon kapatma bütün fiziksel mikrofonlara uygulanıyor
 - Sorun: kısayol yalnızca varsayılan kaynağı (çoğu zaman sanal, ör. Easy Effects Source) susturuyordu; USB kulaklık /
   anakart mikrofonu açık kalıyor, onları doğrudan kullanan uygulamalar (Discord vb.) sesi almaya devam ediyordu.
@@ -80,7 +100,12 @@ En yeni kayıt en üstte.
   (servis çökerse ≤1 dk içinde yeniden başlar, çalışıyorsa `IgnoreNew` atlar).
 - Deneme: görev düzeltilmiş kodla başlatıldı → kart "merhaba (0.11.0)", kapak + 4 ikon gitti, izlenen sürede
   `without VTable` hatası 0 (eskiden ilk hata 3 sn içinde geliyordu).
-- **Sıradaki:** kullanıcı `deploy\kur.ps1`'i yeniden çalıştırsın (yinelenen tetikleyici için; plan Faz 8 [SEN]).
+- Commit: `ba7d438`.
+- Kullanıcı `deploy\kur.ps1`'i yeniden çalıştırdı (10:58): tetikleyici `PT1M`, `IgnoreNew`, görev Running;
+  Claude hook'ları yinelenmedi (her olayda 1). 52 dk sonra günlükte `without VTable` 0, Traceback 0
+  (eski sürüm bu sürede ~600 hata biriktirirdi). Ara sıra "kapak alınamadı (deneme 2/3)" — eskiden de var,
+  yeniden denemeyle geçiyor.
+- **Sıradaki:** yok; düzeltme tamam. CachyOS'a geçince `uv sync` + kısa kontrol (Faz 8 notu geçerli).
   Linux etkilenmedi (değişiklik yalnızca `win/audio.py`, `kur.ps1`; `faulthandler` iki sistemde de zararsız).
 
 ## 2026-11-20 — Faz 8: Windows 11 desteği

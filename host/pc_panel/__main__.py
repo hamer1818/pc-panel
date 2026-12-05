@@ -56,6 +56,7 @@ NOTIF_DEDUP_S = 3.0
 CC_REFRESH_S = 10  # Claude oturum sürelerini bu aralıkla tazele
 USAGE_EVERY_S = 60
 GIT_EVERY_S = 300
+RESTART_EXIT_CODE = 75  # EX_TEMPFAIL: Görev Zamanlayıcı (yinelenen tetikleyici) / systemd (on-failure) yeniden açar
 
 
 def is_kdeconnect_notif(n: dict) -> bool:
@@ -73,7 +74,7 @@ async def collect_once(s: SystemCollector, g: GpuCollector, m: MediaWatcher) -> 
 # --- Servis modu -------------------------------------------------------------------------------
 
 async def serve(args: argparse.Namespace, media: MediaWatcher) -> int:
-    system, gpu = SystemCollector(), GpuCollector()
+    system, gpu = SystemCollector(), GpuCollector(log=log)
     link = SerialLink(args.port, args.baud, log=log)
     config = ConfigWatcher(log=log)
     alerts = AlertTracker()
@@ -421,34 +422,49 @@ async def serve(args: argparse.Namespace, media: MediaWatcher) -> int:
     async def producer() -> None:
         await asyncio.sleep(1)  # hız hesapları için ilk aralık
         tick = 0
+        last_err = ""
         while True:
             t0 = time.monotonic()
             tick += 1
-            if tick % 3 == 0 and config.check():
-                dev["wake"].set()  # GitHub depoları değişmiş olabilir
-            if tick % CC_REFRESH_S == 0:
-                claude.prune()
-                if link.connected:
-                    send(cc_message(claude.items()))
-            if link.connected:
-                maybe_send_settings()
-                maybe_send_apps()
-                sysd, gpud = system.sample(), gpu.sample()
-                msg = stat_message(sysd, gpud)
-                locked = bool(await media.screen_locked())
-                ui_state["locked"] = locked
-                msg["locked"] = int(locked)  # kart ekranı karartsın / kilit saatini göstersin
-                warn, disk_events = alerts.update(sysd, gpud, config.settings)
-                msg["warn"] = " · ".join(x for x in (warn, servers.warn, battery.warn) if x)
-                send(msg)
-                for ev in disk_events:
-                    send(notif_message("PC Panel", "Disk dolmak üzere", ev, "wait"))
-                    log(f"uyarı: disk {ev}")
-                await send_media()
-                await send_vol()
-            else:
-                system.sample()  # hız sayaçları güncel kalsın
+            try:
+                await produce_once(tick)
+                last_err = ""
+            except Exception as e:  # tek bir toplayıcı hatası bütün akışı (stat, medya, ses) durdurmasın
+                err = f"{type(e).__name__}: {e}"
+                if err != last_err:  # aynı hata her saniye günlüğü doldurmasın
+                    log(f"ölçüm döngüsünde hata (sürüyor): {err}")
+                    last_err = err
+            if gpu.need_restart:
+                restart["code"] = RESTART_EXIT_CODE
+                stop.set()
+                return
             await asyncio.sleep(max(0.05, args.aralik - (time.monotonic() - t0)))
+
+    async def produce_once(tick: int) -> None:
+        if tick % 3 == 0 and config.check():
+            dev["wake"].set()  # GitHub depoları değişmiş olabilir
+        if tick % CC_REFRESH_S == 0:
+            claude.prune()
+            if link.connected:
+                send(cc_message(claude.items()))
+        if link.connected:
+            maybe_send_settings()
+            maybe_send_apps()
+            sysd, gpud = system.sample(), gpu.sample()
+            msg = stat_message(sysd, gpud)
+            locked = bool(await media.screen_locked())
+            ui_state["locked"] = locked
+            msg["locked"] = int(locked)  # kart ekranı karartsın / kilit saatini göstersin
+            warn, disk_events = alerts.update(sysd, gpud, config.settings)
+            msg["warn"] = " · ".join(x for x in (warn, servers.warn, battery.warn) if x)
+            send(msg)
+            for ev in disk_events:
+                send(notif_message("PC Panel", "Disk dolmak üzere", ev, "wait"))
+                log(f"uyarı: disk {ev}")
+            await send_media()
+            await send_vol()
+        else:
+            system.sample()  # hız sayaçları güncel kalsın
 
     async def consumer() -> None:
         while True:
@@ -538,6 +554,7 @@ async def serve(args: argparse.Namespace, media: MediaWatcher) -> int:
     # SIGTERM (systemd durdururken) ve Ctrl+C: karta "bye" gönder ki ekranı hemen karartsın.
     # Windows: Ctrl+C / Ctrl+Break (konsolda) ve oturum kapanışı (WM_ENDSESSION, win/session.py).
     stop = asyncio.Event()
+    restart = {"code": 0}  # ≠0: kendini yeniden başlatılmak üzere kapatıyor (ör. GPU sürücüsü değişti)
     bye_sent = threading.Event()
     loop = asyncio.get_running_loop()
     if WINDOWS:
@@ -559,6 +576,13 @@ async def serve(args: argparse.Namespace, media: MediaWatcher) -> int:
     tasks = [asyncio.create_task(c) for c in (link.maintain(), producer(), consumer(), watchdog(),
                                               notifier.run(), event_server(), github_loop(), servers_loop(),
                                               usage_loop(), git_loop(), battery_loop())]
+
+    def on_task_done(t: asyncio.Task) -> None:  # bir görev beklenmedik şekilde biterse en azından günlükte görünsün
+        if not t.cancelled() and t.exception() is not None:
+            e = t.exception()
+            log(f"görev beklenmedik şekilde durdu: {t.get_coro().__name__}: {type(e).__name__}: {e}")
+    for t in tasks:
+        t.add_done_callback(on_task_done)
     if WINDOWS:  # Windows'ta sinyal işleyicisi ancak olay döngüsü uyanınca çalışır; döngü en geç 0,5 sn'de uyansın
         async def wake() -> None:
             while True:
@@ -566,10 +590,14 @@ async def serve(args: argparse.Namespace, media: MediaWatcher) -> int:
         tasks.append(asyncio.create_task(wake()))
     try:
         await stop.wait()
-        log("kapanıyor")
-        if link.connected:
-            link.send({"t": "bye"})
-            await link.flush()
+        if restart["code"]:
+            # "bye" yok: kart ekranı karartmasın, yeni kopya ≤1 dk içinde bağlanır
+            log(f"yeniden başlatılmak üzere kapanıyor (çıkış {restart['code']})")
+        else:
+            log("kapanıyor")
+            if link.connected:
+                link.send({"t": "bye"})
+                await link.flush()
     finally:
         bye_sent.set()
         for t in tasks:
@@ -581,7 +609,7 @@ async def serve(args: argparse.Namespace, media: MediaWatcher) -> int:
                 os.unlink(SOCK_PATH)
             except OSError:
                 pass
-    return 0
+    return restart["code"]
 
 
 # --- Yardımcı modlar ---------------------------------------------------------------------------
