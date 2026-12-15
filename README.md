@@ -78,9 +78,11 @@ git clone https://github.com/hamer1818/pc-panel.git && cd pc-panel
 # Kart yazılımı
 cd firmware && pio run -t upload && cd ..
 
-# Servis: önce elle dene, sonra kalıcı kur (sudo gerekmez)
-cd host && uv sync && uv run pc-panel --konsol   # karta göndermeden değerleri gösterir, Ctrl+C ile çık
-cd .. && deploy/kur.sh                            # systemd kullanıcı servisi, ayar dosyası, fish ve Claude hook'ları
+# Servis: önce karta göndermeden dene (Ctrl+C ile çık)
+cd host && uv sync && uv run pc-panel --konsol && cd ..
+
+# Kalıcı kurulum, sudo gerekmez: systemd kullanıcı servisi, ayar dosyası, fish ve Claude hook'ları
+deploy/kur.sh
 ```
 
 Kısayollar `kstart`, `spectacle` ve `loginctl`, ses kontrolü PipeWire (`wpctl`) kullanır. Kaldırmak için
@@ -90,8 +92,12 @@ Kısayollar `kstart`, `spectacle` ve `loginctl`, ses kontrolü PipeWire (`wpctl`
 
 ```powershell
 git clone https://github.com/hamer1818/pc-panel.git; cd pc-panel
-cd host; uv sync; uv run pc-panel --konsol; cd ..          # önce elle dene, Ctrl+C ile çık
-powershell -ExecutionPolicy Bypass -File deploy\kur.ps1    # Görev Zamanlayıcı (yönetici gerekmez), ayarlar, Claude hook'ları
+
+# Önce karta göndermeden dene (Ctrl+C ile çık)
+cd host; uv sync; uv run pc-panel --konsol; cd ..
+
+# Kalıcı kurulum, yönetici gerekmez: Görev Zamanlayıcı, ayar dosyası, Claude hook'ları
+powershell -ExecutionPolicy Bypass -File deploy\kur.ps1
 ```
 
 Medya, ses ve bildirimler Windows API'lerinden okunur, ek bir program gerekmez. CPU sıcaklığı için
