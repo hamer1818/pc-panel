@@ -140,7 +140,7 @@ araç girdileri gönderilmez. Kullanım göstergesi konuşma kayıtlarından yal
 ```
 firmware/   kart yazılımı: PlatformIO, Arduino 3.1, LVGL 8.4, ESP32_Display_Panel
 host/       bilgisayar servisi: Python, uv (Windows'a özgü kod host/pc_panel/win/)
-deploy/     kurulum betikleri, systemd servisi, örnek ayarlar, fish ve Claude Code eklentileri
+deploy/     kurulum betikleri ve servis dosyası, örnek ayarlar, fish ve Claude eklentileri
 kasa/       3D baskı kasa (build123d), STL ve STEP dosyaları
 docs/       mimari ve protokol, donanım notları, kararlar, geliştirme günlüğü
 ```
