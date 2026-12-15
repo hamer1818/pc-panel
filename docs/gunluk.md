@@ -12,6 +12,11 @@ En yeni kayıt en üstte.
   alan adları, depo adları ve hesap bilgileri görünüyordu. Kapak resmi telifli albüm kapağı yerine betikte üretildi.
   Betik: `host/tools/readme_gorselleri.py` (servis durdurulmuşken çalışır; depodaki hâliyle denendi).
 - 256 renge indirmek renkleri kaydırdı (bağlantı noktası, sarı nokta) → kayıpsız PNG (toplam ≈ 200 KB).
+- Push öncesi GitHub'daki iki Windows düzeltmesinin (COM çift-Release, GPU sürücüsü) üstüne yeniden dizildi;
+  `gunluk.md` / `kararlar.md` çakışmaları iki tarafın kayıtları korunarak çözüldü, servis birleşmiş kodla çalışıyor.
+- GitHub "About" açıklaması Windows'u da kapsayacak şekilde güncellendi (`gh repo edit`), `windows` konusu eklendi.
+- Sayfa tarayıcıda denetlendi: bütün görseller yükleniyor; kod bloklarındaki uzun yorumlar yatay kaydırma
+  çıkarıyordu → yorumlar ayrı satırlara alındı.
 
 ## 2026-12-15 — Kullanılabilirlik: gezinme yeniden tasarlanacak (Faz 10 planlandı)
 - Kullanıcı: "panel şu an çok kullanışsız". `ui.cpp` incelendi: 6 sayfa tek sırada (en sağa 5 kaydırma), sayfa
