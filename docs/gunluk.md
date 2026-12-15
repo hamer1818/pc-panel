@@ -2,6 +2,17 @@
 
 En yeni kayıt en üstte.
 
+## 2026-12-15 — GitHub sayfası: README yenilendi, karttan ekran görüntüleri
+- Kullanıcı: "GitHub sayfasını mükemmelleştir, profesyonel görünsün, yapay zekâ işi gibi durmasın".
+- README yeniden yazıldı: başta Sistem sekmesinin görüntüsü, dört sekme için görüntü tablosu, kısa özellik
+  tablosu, bağlantı şeması, kasa görselleri, Linux / Windows kurulumu, ayarlar, gizlilik, proje yapısı.
+  İngilizce özet yeni sekme düzenine göre güncellendi (eskisi 6 sayfalı düzeni ve yalnızca Linux'u anlatıyordu).
+  Emoji, rozet yığını ve pazarlama dili kullanılmadı; doğrulanmamış "IPS" gibi iddialar çıkarıldı.
+- Görüntüler (`docs/gorseller/`) karttan alındı ama **örnek verilerle**: depo herkese açık, gerçek ekranda sunucu
+  alan adları, depo adları ve hesap bilgileri görünüyordu. Kapak resmi telifli albüm kapağı yerine betikte üretildi.
+  Betik: `host/tools/readme_gorselleri.py` (servis durdurulmuşken çalışır; depodaki hâliyle denendi).
+- 256 renge indirmek renkleri kaydırdı (bağlantı noktası, sarı nokta) → kayıpsız PNG (toplam ≈ 200 KB).
+
 ## 2026-12-15 — Kullanılabilirlik: gezinme yeniden tasarlanacak (Faz 10 planlandı)
 - Kullanıcı: "panel şu an çok kullanışsız". `ui.cpp` incelendi: 6 sayfa tek sırada (en sağa 5 kaydırma), sayfa
   noktaları dokunulamaz, Medya'daki kaydırıcılar sayfa kaydırmasıyla aynı yönde, Uygulamalar ve Kısayollar ayrı,
