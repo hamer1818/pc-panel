@@ -81,7 +81,7 @@ cd firmware && pio run -t upload && cd ..
 # Servis: önce karta göndermeden dene (Ctrl+C ile çık)
 cd host && uv sync && uv run pc-panel --konsol && cd ..
 
-# Kalıcı kurulum, sudo gerekmez: systemd kullanıcı servisi, ayar dosyası, fish ve Claude hook'ları
+# Kalıcı kurulum (sudo gerekmez): systemd servisi, ayar dosyası, fish, Claude hook'ları
 deploy/kur.sh
 ```
 
@@ -140,7 +140,7 @@ araç girdileri gönderilmez. Kullanım göstergesi konuşma kayıtlarından yal
 ```
 firmware/   kart yazılımı: PlatformIO, Arduino 3.1, LVGL 8.4, ESP32_Display_Panel
 host/       bilgisayar servisi: Python, uv (Windows'a özgü kod host/pc_panel/win/)
-deploy/     kurulum betikleri, systemd servisi, örnek ayarlar, fish eklentisi, Claude Code hook'ları
+deploy/     kurulum betikleri, systemd servisi, örnek ayarlar, fish ve Claude Code eklentileri
 kasa/       3D baskı kasa (build123d), STL ve STEP dosyaları
 docs/       mimari ve protokol, donanım notları, kararlar, geliştirme günlüğü
 ```
