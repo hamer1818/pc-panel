@@ -3,10 +3,10 @@
 ```
 ┌──────────────────────── Bilgisayar ────────────────────────┐        ┌──────── Kart ────────┐
 │ host/ (Python, systemd kullanıcı servisi)                   │        │ firmware/ (LVGL)      │
-│  ├─ sistem: psutil, k10temp, NVML (RTX 5080)                │  USB   │  ├─ Sistem sayfası    │
-│  ├─ medya : MPRIS (D-Bus) — Spotify, tarayıcı, VLC...       │ ─────► │  ├─ Medya sayfası     │
-│  ├─ ses   : PipeWire (wpctl)                                │ ◄───── │  ├─ Kısayollar        │
-│  ├─ pil   : UPower, openrazer (fare / kulaklık)             │        │  └─ Cihazlar (pil)    │
+│  ├─ sistem: psutil, k10temp, NVML (RTX 5080)                │  USB   │  ├─ Sistem sekmesi    │
+│  ├─ medya : MPRIS (D-Bus) — Spotify, tarayıcı, VLC...       │ ─────► │  ├─ Medya sekmesi     │
+│  ├─ ses   : PipeWire (wpctl)                                │ ◄───── │  ├─ Başlat (uyg.+kıs.)│
+│  ├─ pil   : UPower, openrazer (fare / kulaklık)             │        │  └─ Diğer (gel.+pil)  │
 │  └─ bağlantı: seri port, yeniden bağlanma                   │ seri   │  dokunma → komut      │
 └─────────────────────────────────────────────────────────────┘        └───────────────────────┘
 ```
@@ -57,7 +57,7 @@ protokol ortaktır. İşletim sistemine özgü kısımlar `pc_panel/backend.py`'
 | Dosya | Görev |
 |-------|-------|
 | `main.cpp` | Kart/LVGL başlatma, seri satır okuma, JSON ayrıştırma, kalp atışı, bağlantı zaman aşımı |
-| `ui.cpp` / `ui.h` | Ekran (Faz 3 geçici arayüzü); düğmeler `link_send_cmd()` ile komut yollar |
+| `ui.cpp` / `ui.h` | Ekran; düğmeler `link_send_cmd()` ile komut yollar. Yerleşim aşağıda "Ekran düzeni (Faz 10)" |
 | `lvgl_v8_port.*`, `lv_conf.h`, `esp_*_conf.h` | ESP32_Display_Panel örneğinden; yırtılma önleme modu 3 |
 
 LVGL kendi görevinde çalışır. `loop()` içinden ekrana dokunmadan önce `lvgl_port_lock(-1)` alınır.
@@ -136,6 +136,8 @@ yeniden kurulunca da gönderilir. Denetlemek için: `uv run pc-panel --ayar-kont
 | `stat` | her 1 sn | yeni alan `warn`: etkin uyarılar ("CPU 92°C · RAM %96") ya da "" |
 
 Kart → bilgisayar: yeni komut `{"t":"cmd","c":"mute"}` (Medya sayfasındaki ses simgesi; kısayol listesinden bağımsız).
+**v1.9 (Faz 10, kart 0.13.0):** `{"t":"cmd","c":"mic"}` — alt çubuktaki mikrofon düğmesi (kısayol listesinden
+bağımsız; eski servis bu komutu "bilinmeyen komut" diye yok sayar).
 Kısayol kutusu yine `{"c":"shortcut","id":…}` gönderir; bilgisayar kimliği **o anki** ayarlardaki listede arar.
 
 Kart ekran durumu (v1.4):
@@ -248,3 +250,21 @@ Kurallar:
 Kart yalnızca bir **kısayol kimliği** (`id`) gönderir. Bilgisayar bu kimliği ayar dosyasındaki listeyle eşleştirir
 ve oradaki adımları uygular; komutlar kabuk olmadan, argüman listesiyle çalıştırılır. Karttan komut satırı ya da serbest metin çalıştırılamaz;
 listede olmayan bir kimlik yok sayılır.
+
+## Ekran düzeni (Faz 10, kart 0.13.0)
+Karar: `kararlar.md` "Gezinme yeniden" (2026-12-15). Sola / sağa kaydırma yok; sayfa yalnızca sekmeyle değişir.
+
+| Bölge | Boyut | İçerik |
+|-------|-------|--------|
+| Üst şerit | 800×48 | saat, tarih · ortada mini çalar (başlık · sanatçı, oynat/duraklat, sonraki; yazıya dokununca Medya) ya da uyarı · bağlantı |
+| Sayfa | 800×368 | Sistem · Medya · Başlat · Diğer (aynı yerde dört kap, yalnızca etkin olan görünür) |
+| Alt çubuk | 800×64 | 4 sekme (128×52) · Mikrofon ve Ses düğmeleri (114×52, kapalıyken kırmızı) |
+
+- Mini çalar: bir şey çalıyor ya da duraklatılmışken görünür; Medya sekmesinde ve uyarı varken gizli.
+- **Başlat:** üstte uygulamalar (5 sütun, 148×104), altta kısayollar (4 sütun, 184×64 yatay kutu). Mikrofon / ses
+  türündeki kısayol kutuları (`tg`) burada gösterilmez, alt çubukta zaten var. Sığmazsa dikey kaydırma.
+- **Diğer:** Geliştirici ve Cihazlar 772×344'lük iki bölüm, alt alta; dikey kaydırma bölüm başında durur (snap).
+  Altta ikinci bölümün kenarı birkaç piksel görünür (aşağıda devamı olduğunu belli etmek için).
+- Diğer sekmesinde sarı nokta: bekleyen Claude oturumu (eskiden üst şeritte "Claude: 1 bekliyor" yazısı).
+- Etkin sekmeye yeniden dokunmak, kaydırılmış sayfayı başa alır.
+- Sekme ve hızlı düğme ikonları `icon_font_24` (Font Awesome, `tools/fontlari_uret.sh`).

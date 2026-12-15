@@ -528,9 +528,9 @@ async def serve(args: argparse.Namespace, media: MediaWatcher) -> int:
                 elif cmd == "app" and (app := next((a for a in apps_state["apps"] if a.id == msg.get("id")), None)):
                     ok = await asyncio.to_thread(appmod.launch, app)
                     log(f"karttan uygulama: {app.title} → {'tamam' if ok else 'başarısız'}")
-                elif cmd == "mute":  # Medya sayfasındaki ses simgesi
-                    ok = await audio.toggle_mute()
-                    log(f"karttan komut: sessiz → {'tamam' if ok else 'başarısız'}")
+                elif cmd in ("mute", "mic"):  # alt çubuktaki ses / mikrofon düğmeleri (kısayol listesinden bağımsız)
+                    ok = await (audio.toggle_mute() if cmd == "mute" else audio.toggle_mic())
+                    log(f"karttan komut: {'sessiz' if cmd == 'mute' else 'mikrofon'} → {'tamam' if ok else 'başarısız'}")
                     await send_vol()
                 elif cmd == "shortcut" and (sc := next((x for x in config.settings.shortcuts
                                                         if x.id == msg.get("id")), None)):

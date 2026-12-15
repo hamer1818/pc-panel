@@ -57,6 +57,15 @@ echo "icon_font_40"
     --font "$FA" -r "$ICONS" \
     --format lvgl -o "$OUT/icon_font_40.c"
 
+# Sekme çubuğu, alt çubuktaki hızlı düğmeler ve üst şeritteki mini çalar (Faz 10), 24 px:
+# hız göstergesi (Sistem), müzik notası (Medya), roket (Başlat), üç nokta (Diğer), mikrofon, mikrofon kapalı,
+# ses açık, ses kapalı, oynat, duraklat, sonraki
+ICONS24="0xF3FD,0xF001,0xF135,0xF141,0xF130,0xF131,0xF028,0xF6A9,0xF04B,0xF04C,0xF051"
+echo "icon_font_24"
+"$CONV" --bpp 4 --size 24 --no-compress \
+    --font "$FA" -r "$ICONS24" \
+    --format lvgl -o "$OUT/icon_font_24.c"
+
 # Kilit ekranındaki büyük saat (Faz 7): yalnızca rakamlar, iki nokta, tire, boşluk
 echo "clock_font_120"
 "$CONV" --bpp 4 --size 120 --no-compress \

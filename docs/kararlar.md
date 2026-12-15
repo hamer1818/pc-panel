@@ -2,6 +2,26 @@
 
 Her karar: tarih · karar · düşünülen seçenekler · neden.
 
+## 2026-12-15 · Gezinme yeniden: altta 4 sekme, kaydırma yok, mikrofon / ses / mini çalar her sayfada
+- Kullanıcı: "panel çok kullanışsız". Sorunlar (kullanıcı seçti): sayfa bulmak / sayfalar arasında geçmek zor;
+  sık kullanılan şeyler derinde kalıyor. En çok kullanılanlar: Sistem, Medya, Uygulamalar + Kısayollar.
+  Panele hem bakılıyor hem dokunuluyor.
+- Seçenekler (gezinme): altta sekme çubuğu · özet ana ekran + ayrıntı sayfaları · sayfaları birleştirip azaltmak ·
+  panelin sayfayı kendisi seçmesi.
+- Karar (kullanıcı seçti):
+  - **Altta dokunulabilir sekme çubuğu, 4 sekme:** Sistem · Medya · Başlat (Uygulamalar + Kısayollar tek sayfada) ·
+    Diğer (Geliştirici + Cihazlar). Sayfa noktaları kalkıyor.
+  - **Sola / sağa kaydırma kalkıyor**, geçiş yalnızca sekmelerle. Böylece ses ve şarkı konumu kaydırıcıları sayfa
+    değiştirme hareketiyle çakışmıyor.
+  - **Her sayfada tek dokunuşla:** mikrofon aç / kapat, ses aç / kapat (kapalıyken kırmızı), mini çalar
+    (çalan şarkı + oynat / duraklat + sonraki).
+  - **Otomatik sayfa değişimi yok**, panel bırakılan sayfada kalıyor.
+  - (Uygularken, Claude) Mikrofon / ses türündeki kısayol kutuları Başlat'ta gösterilmiyor (alt çubukta aynısı
+    var); Diğer'de iki bölüm alt alta, kaydırma bölüm başında duruyor. Seçenek olarak sekme içinde ikinci bir
+    seçici (Geliştirici | Cihazlar) düşünüldü; bir katman daha gezinme eklediği için seçilmedi.
+- Neden: 6 sayfa tek sırada olunca en sağdaki sayfaya 5 kaydırmada gidiliyordu ve nerede olunduğu kayboluyordu.
+  Sekme çubuğuyla her sayfa tek dokunuşta açılıyor. En sık iş (mikrofon, ses, şarkı) hiçbir sayfaya bağlı değil.
+
 ## 2026-12-05 · GPU sürücüsü değişince servis kendini yeniden başlatır (çıkış 75); ölçüm döngüsü korumalı
 - Sorun: NVIDIA App sürücüyü çalışırken güncelledi; eski NVML tutamacı erişim ihlali verdi, ctypes bunu `OSError`
   yaptı, yakalanmadı ve `producer` görevi sessizce öldü (stat / medya / ses durdu, servis süreci yaşıyordu).

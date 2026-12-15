@@ -2,6 +2,25 @@
 
 En yeni kayıt en üstte.
 
+## 2026-12-15 — Kullanılabilirlik: gezinme yeniden tasarlanacak (Faz 10 planlandı)
+- Kullanıcı: "panel şu an çok kullanışsız". `ui.cpp` incelendi: 6 sayfa tek sırada (en sağa 5 kaydırma), sayfa
+  noktaları dokunulamaz, Medya'daki kaydırıcılar sayfa kaydırmasıyla aynı yönde, Uygulamalar ve Kısayollar ayrı,
+  12 px yazılar.
+- Kullanıcıya sorular soruldu; seçimler `kararlar.md`'ye yazıldı: altta 4 sekme (Sistem · Medya · Başlat · Diğer),
+  kaydırma yok, mikrofon / ses / mini çalar her sayfada, otomatik sayfa değişimi yok.
+- Kullanıcı onayıyla Faz 10 aynı gün uygulandı (kart **0.13.0**, protokol v1.9):
+  - `ui.cpp`: tileview ve sayfa noktaları kalktı; dört sayfa kabı + alt sekme çubuğu; mini çalar (üst şerit),
+    Mikrofon / Ses düğmeleri (alt çubuk); Sistem, Medya, Geliştirici ve Cihazlar düzenleri 368 px'e sığdırıldı;
+    Başlat = uygulamalar + yatay kısayol kutuları; Diğer = iki bölüm, dikey kaydırma + snap.
+  - Yeni `icon_font_24` (sekme ve düğme ikonları), `fontlari_uret.sh`'ye eklendi.
+  - Servis: `{"c":"mic"}` komutu (Linux ve Windows aynı kod, `audio.toggle_mic`).
+  - Karttan ekran görüntüleriyle bütün sayfalar denetlendi (gerçek veri + deneme mesajlarıyla uyarı, mikrofon
+    kapalı, Claude bekliyor). Bulunan iki kusur düzeltildi: kısayol başlığı iki satıra taşıp açıklamanın üstüne
+    biniyordu (tek satır + "…"), Ağ kartında "indirme 104 KB/s" sığmıyordu (yalnızca ok).
+  - Servis günlüğünde kullanıcının kartta mikrofon ve ses düğmelerine bastığı görüldü: komutlar "tamam".
+- Doğrulanmadı: dokunarak dikey kaydırma (Başlat / Diğer) ve snap davranışı; Windows'ta `mic` komutu.
+- **Sıradaki:** kullanıcının bir günlük denemesi (plan Faz 10 [SEN]).
+
 ## 2026-12-05 — Hata: Windows'ta GPU kullanımı gelmiyor (sürücü güncellemesi ölçüm döngüsünü öldürdü)
 - Kullanıcı: Windows'ta GPU kullanımı çalışmıyor.
 - NVML bu süreçte doğru: %50 kullanım, nvidia-smi ile aynı (sürücü 621.47). Servis süreci yaşıyordu ama günlükte

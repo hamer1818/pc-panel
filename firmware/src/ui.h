@@ -1,6 +1,7 @@
 #pragma once
 /*
- * PC Panel arayüzü: Sistem · Medya · Uygulamalar · Kısayollar · Geliştirici · Cihazlar, kaydırmalı sayfalar.
+ * PC Panel arayüzü: altta sekmeler (Faz 10) — Sistem · Medya · Başlat (uygulamalar + kısayollar) ·
+ * Diğer (Geliştirici + Cihazlar); alt çubukta mikrofon / ses, üst şeritte mini çalar.
  * Tasarım: docs/tasarim/taslak-v1.html (onaylandı 2026-11-17).
  * Bütün ui_* fonksiyonları LVGL kilidi (lvgl_port_lock) alınmışken çağrılmalı.
  */
@@ -35,7 +36,7 @@ void ui_set_app_icon(int index, const uint8_t *rgb565a8, int w, int h);  // veri
 void ui_set_lock_clock(bool on);          // PC kilitliyken büyük saat ekranı
 // Faz 9 (protokol v1.8): Cihazlar sayfası — fare / kulaklık pili
 void ui_update_bat(JsonObjectConst o);
-void ui_show_page(int index);             // geliştirme: ekran görüntüsünden önce sayfaya geç
+void ui_show_page(int index);             // geliştirme: 0 Sistem, 1 Medya, 2 Başlat, 3 Diğer, 4 Diğer › Cihazlar
 
 // main.cpp'de tanımlı: karttan bilgisayara komut gönderir
 void link_send_cmd(const char *cmd, int value, bool has_value);

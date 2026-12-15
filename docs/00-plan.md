@@ -304,6 +304,37 @@ bir ekran olsun." Cihazlar: Razer Viper V3 HyperSpeed (AA pilli, openrazer), Ste
 **Bitti ölçütü:** Linux'ta iki cihazın pili kartta doğru görünüyor, kapalı / şarj durumları doğru; Windows'ta `--pil`
 iki cihazı da buluyor.
 
+## Faz 10 — Kullanışlı gezinme: sekme çubuğu ve her sayfada hızlı düğmeler
+Karar: `kararlar.md` "Gezinme yeniden" (2026-12-15). Ekran: üst şerit 48 px, sayfa 368 px, alt çubuk 64 px.
+
+```
+┌ 14:32  15 Aralık Salı    ♪ Şarkı — Sanatçı   [⏯][⏭]       ● bağlı ┐  üst şerit (uyarı varsa mini çaların yerine)
+│                                                                    │
+│                       sayfa alanı (368 px)                         │
+│                                                                    │
+├ [▣ Sistem] [♫ Medya] [▶ Başlat] [⋯ Diğer•]      [🎤 Mikrofon] [🔊 Ses] ┤  alt çubuk (Diğer'de Claude bekliyorsa nokta)
+```
+
+- [x] **[CLAUDE]** Kart: alt sekme çubuğu (4 sekme, etkin sekme vurgulu), yatay kaydırmanın kaldırılması,
+      sayfa adı ve noktaların kaldırılması.
+- [x] **[CLAUDE]** Kart: alt çubukta mikrofon ve ses düğmeleri (durum renkli); üst şeritte mini çalar (Medya
+      sayfasındayken ve bir şey çalmıyorken gizli); uyarı mini çaların yerine çıkar; Claude bekleyen oturumu
+      Diğer sekmesinde nokta.
+- [x] **[CLAUDE]** Sistem ve Medya sayfalarını 368 px yüksekliğe sığdırmak.
+- [x] **[CLAUDE]** Başlat sayfası: uygulamalar üstte, kısayollar altta; sığmazsa dikey kaydırma.
+- [x] **[CLAUDE]** Diğer sayfası: Geliştirici üstte, Cihazlar altta, dikey kaydırma.
+- [x] **[CLAUDE]** Karttan ekran görüntüleriyle her sayfanın denetimi; `02-mimari.md` ve `ui.cpp` başlık yorumu güncellenir.
+- [x] **[CLAUDE]** Servis: yeni `mic` komutu (alt çubuktaki mikrofon düğmesi, kısayol listesinden bağımsız).
+- [ ] **[SEN]** Kartta bir gün kullan: her sayfaya tek dokunuşta gidiliyor mu, mikrofon / ses / mini çalar işe
+      yarıyor mu, yanlış dokunma oluyor mu? Diğer sekmesinde aşağı kaydırınca Cihazlar geliyor mu?
+- [ ] **[SEN]** İstersen ayar dosyasından (`~/.config/pc-panel/ayarlar.toml`) artık gereksiz kısayolları sil:
+      "Mikrofon" ve "Sesi kapat" Başlat'ta zaten gösterilmiyor (alt çubukta); "Tarayıcı (Zen)" ve "Spotify"
+      uygulamalar listesinde de var. "Ekran görüntüsü" başlığı kutuya sığmıyor ("Ekran…"), kısa bir ad verilebilir.
+- [ ] **[SEN]** Windows'a geçince: `cd host; uv sync` sonrası mikrofon düğmesi çalışıyor mu?
+
+**Bitti ölçütü:** her sayfa tek dokunuşla açılıyor; mikrofon, ses ve çalan şarkı her sayfadan kontrol ediliyor;
+kullanıcı paneli "kullanışlı" buluyor.
+
 ---
 
 ## İlerleme özeti
@@ -319,3 +350,4 @@ iki cihazı da buluyor.
 | 7 Ekstralar | 7A + 7B + 7D + 7E kodlandı, kart 0.10.0 (2026-11-17) — bir haftalık kullanım; 7C sonra |
 | 8 Windows 11 | ✅ Windows'ta kuruldu ve kullanıcı onayladı (2026-11-20); sıradaki CachyOS açılışında `uv sync` + kısa kontrol |
 | 9 Cihazlar (pil) | Linux'ta kodlandı ve karttan görüntüyle denendi, kart 0.12.0 (2026-12-03); Windows denemesi ve göz kontrolü bekliyor |
+| 10 Kullanışlı gezinme | kodlandı, kart 0.13.0 yüklendi ve karttan görüntüyle denendi (2026-12-15); kullanıcı denemesi bekliyor |

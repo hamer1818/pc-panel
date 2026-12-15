@@ -2,12 +2,13 @@
 
 Port tek programa açıldığı için önce servisi durdurun:
     systemctl --user stop pc-panel          (Windows: Stop-ScheduledTask "PC Panel")
-    uv run python tools/ekran_goruntusu.py --sayfa 5 -o cihazlar.png
-    uv run python tools/ekran_goruntusu.py --sayfa 5 --gonder ornek.jsonl -o deneme.png
+    uv run python tools/ekran_goruntusu.py --sayfa 4 -o cihazlar.png
+    uv run python tools/ekran_goruntusu.py --sayfa 4 --gonder ornek.jsonl -o deneme.png
     systemctl --user start pc-panel
 
 --gonder: görüntüden önce karta gönderilecek JSON satırları (ör. denemelik `bat` mesajları).
-Sayfalar: 0 Sistem · 1 Medya · 2 Uygulamalar · 3 Kısayollar · 4 Geliştirici · 5 Cihazlar.
+Sayfalar (kart 0.13.0+): 0 Sistem · 1 Medya · 2 Başlat · 3 Diğer (Geliştirici) · 4 Diğer › Cihazlar.
+(0.12.0: 0 Sistem · 1 Medya · 2 Uygulamalar · 3 Kısayollar · 4 Geliştirici · 5 Cihazlar.)
 """
 
 from __future__ import annotations
